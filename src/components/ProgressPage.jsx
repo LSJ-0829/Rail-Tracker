@@ -1,4 +1,4 @@
-import { displayColor } from "../utils/railData";
+import { representativeColor } from "../utils/railData";
 import { Chevron, formatPct } from "./Lobby";
 import { LineSwatch } from "./LineBrowser";
 
@@ -44,7 +44,7 @@ export default function ProgressPage({ overallStats, physicalStats, onSelectLine
               </div>
               <div className="flex items-center gap-3 mt-2 pl-[26px] pr-5">
                 <div className="flex-1 h-1 bg-[#e8e8ed] rounded-full overflow-hidden">
-                  <div className="h-full rounded-full" style={{ width: `${line.pct}%`, backgroundColor: displayColor(line) }} />
+                  <div className="h-full rounded-full" style={{ width: `${line.pct}%`, backgroundColor: representativeColor(line) }} />
                 </div>
                 <span className="text-[12px] text-sub tabular-nums shrink-0">
                   {line.riddenSegments}/{line.totalSegments}

@@ -162,6 +162,13 @@ for l in lines:
             far.append((l["id"], sts[i], sts[i + 1], round(dist(a, b), 1)))
     result[l["id"]] = m
 
+# 같은 역인데 노선마다 다른 OSM 노드가 잡힌 경우, 기준 노선의 좌표로 맞춘다.
+# (경북선 김천은 경부선 김천역과 같은 역인데 6km 떨어진 노드가 잡혔다)
+SAME_AS = {("gyeongbuk-full", "김천"): ("gyeongbu-full", "김천")}
+for (lid, st), (src_lid, src_st) in SAME_AS.items():
+    if st in result.get(lid, {}) and src_st in result.get(src_lid, {}):
+        result[lid][st] = result[src_lid][src_st]
+
 json.dump(result, open(out_path, "w"), ensure_ascii=False, separators=(",", ":"))
 total = sum(len(l["stations"]) for l in lines if l["id"] in registry_ids)
 print("matched", sum(len(v) for v in result.values()), "/", total)

@@ -2,18 +2,23 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import stationCoords from "../data/stationCoords.json";
+import trackShapes from "../data/trackShapes.json";
 import {
   computePhysicalRegistry,
   derivedPhysicalSegments,
   getPhysicalLineList,
-  hasOfficialColor,
+  getSegmentColors,
+  representativeColor,
 } from "../utils/railData";
 
 const UNRIDDEN_COLOR = "#636366";
-// 공식 노선색이 없는 노선(경부선 등)은 앱 기본색이 거의 검정이라 안 탄 회색과 구분이 안 된다.
-// 지도에서만 탄 구간을 이 색으로 칠한다(한국 노선색과 잘 겹치지 않는 자홍색).
+// 공식 색도 없고 그 구간을 다니는 운행계통도 없는 국철 구간(경부선 대전~부산 등)은 앱 기본색이 거의
+// 검정이라 안 탄 회색과 구분이 안 된다. 지도에서만 탄 구간을 이 색으로 칠한다(노선색과 잘 겹치지 않는 자홍색).
 const NO_COLOR_RIDDEN = "#e3006d";
-const mapColor = (line) => (hasOfficialColor(line) ? line.color : NO_COLOR_RIDDEN);
+const listColor = (line) => {
+  const c = representativeColor(line);
+  return c === "#262626" ? NO_COLOR_RIDDEN : c;
+};
 const KOREA_BOUNDS = [
   [33.1, 124.6],
   [38.6, 131.0],
@@ -33,7 +38,44 @@ function haversineKm(a, b) {
  * 건너뛴 사이의 구간이 전부 탄 구간일 때만 그 연결선을 탄 것으로 칠한다.
  * 반환: [{ ridden, points: [[lat,lng], ...] }] — 같은 상태가 이어지는 구간끼리 한 선으로 묶는다.
  */
-function buildRuns(stations, coords, ridden) {
+// Google polyline(정밀도 5) 해독. scripts/build_track_shapes.py가 만든 선로 모양을 푼다.
+function decodePolyline(str) {
+  const pts = [];
+  let i = 0;
+  let lat = 0;
+  let lng = 0;
+  while (i < str.length) {
+    for (const which of [0, 1]) {
+      let shift = 0;
+      let result = 0;
+      let b;
+      do {
+        b = str.charCodeAt(i++) - 63;
+        result |= (b & 0x1f) << shift;
+        shift += 5;
+      } while (b >= 0x20);
+      const d = result & 1 ? ~(result >> 1) : result >> 1;
+      if (which === 0) lat += d;
+      else lng += d;
+    }
+    pts.push([lat / 1e5, lng / 1e5]);
+  }
+  return pts;
+}
+
+function pathKm(points) {
+  let sum = 0;
+  for (let i = 1; i < points.length; i++) sum += haversineKm(points[i - 1], points[i]);
+  return sum;
+}
+
+/**
+ * 물리 노선 하나를 지도용 조각으로 나눈다. 역과 역 사이는 OSM 선로망을 따라간 실제 선로 모양
+ * (trackShapes.json)으로 그리고, 선로 모양을 못 찾은 구간과 좌표가 없는 역(신호장 등 일부)을 건너뛴
+ * 구간만 직선으로 잇는다. 건너뛴 사이의 구간이 전부 탄 구간일 때만 그 연결선을 탄 것으로 칠한다.
+ * 반환: [{ ridden, color, points, km }] — 상태와 색이 같은 구간이 이어지면 한 선으로 묶는다.
+ */
+function buildRuns(stations, coords, shapes, ridden, segColors) {
   const known = [];
   stations.forEach((s, i) => {
     if (coords[s]) known.push(i);
@@ -49,15 +91,17 @@ function buildRuns(stations, coords, ridden) {
         break;
       }
     }
-    const pa = coords[stations[a]];
-    const pb = coords[stations[b]];
+    const shape = b === a + 1 && shapes && shapes[a] ? decodePolyline(shapes[a]) : null;
+    const points = shape || [coords[stations[a]], coords[stations[b]]];
+    const color = isRidden ? segColors[a] || NO_COLOR_RIDDEN : UNRIDDEN_COLOR;
+    const km = pathKm(points);
     const last = runs[runs.length - 1];
-    if (last && last.ridden === isRidden && last.endIdx === a) {
-      last.points.push(pb);
+    if (last && last.ridden === isRidden && last.color === color && last.endIdx === a) {
+      last.points.push(...points.slice(1));
       last.endIdx = b;
-      last.km += haversineKm(pa, pb);
+      last.km += km;
     } else {
-      runs.push({ ridden: isRidden, points: [pa, pb], endIdx: b, km: haversineKm(pa, pb) });
+      runs.push({ ridden: isRidden, color, points, endIdx: b, km });
     }
   }
   return runs;
@@ -77,7 +121,7 @@ export default function RideMap({ trips, onSelectLine }) {
     return getPhysicalLineList().map((line) => {
       const stations = registry.get(line.id) || [];
       const ridden = derivedPhysicalSegments(stations, trips[line.id]);
-      const runs = buildRuns(stations, stationCoords[line.id] || {}, ridden);
+      const runs = buildRuns(stations, stationCoords[line.id] || {}, trackShapes[line.id], ridden, getSegmentColors(line));
       const total = Math.max(0, stations.length - 1);
       return {
         line,
@@ -166,12 +210,11 @@ export default function RideMap({ trips, onSelectLine }) {
       });
     }
     lineInfo.forEach((info) => {
-      const color = mapColor(info.line);
       info.runs
         .filter((r) => r.ridden)
         .forEach((r) => {
           L.polyline(r.points, { color: "#ffffff", weight: 8, opacity: 0.9, renderer, interactive: false }).addTo(layer);
-          L.polyline(r.points, { color, weight: 5, opacity: 1, renderer })
+          L.polyline(r.points, { color: r.color, weight: 5, opacity: 1, renderer })
             .bindPopup(() => popupFor(info))
             .addTo(layer);
         });
@@ -192,7 +235,7 @@ export default function RideMap({ trips, onSelectLine }) {
       <p className="text-[17px] text-ink/80 leading-snug mb-6">
         {summary.lines > 0 ? (
           <>
-            {summary.lines}개 노선, 역 사이 직선 거리로 약 <span className="font-semibold tabular-nums">{summary.km.toLocaleString()}km</span>를 탔어요.
+            {summary.lines}개 노선, 선로 길이로 약 <span className="font-semibold tabular-nums">{summary.km.toLocaleString()}km</span>를 탔어요.
           </>
         ) : (
           "아직 기록된 구간이 없어요. 노선에서 구간을 기록하면 여기에 색으로 표시돼요."
@@ -218,13 +261,13 @@ export default function RideMap({ trips, onSelectLine }) {
 
       <div className="flex gap-x-5 gap-y-2 text-[12px] text-sub flex-wrap px-1 mt-3 mb-10">
         <span className="flex items-center gap-1.5">
-          <span className="inline-block w-4 h-1 rounded bg-[#0052A4]" /> 탄 구간 (노선 색, 색이 없는 노선은{" "}
+          <span className="inline-block w-4 h-1 rounded bg-[#0052A4]" /> 탄 구간 (운행계통 색, 운행계통이 없는 국철 구간은{" "}
           <span className="inline-block w-3 h-1 rounded align-middle" style={{ backgroundColor: NO_COLOR_RIDDEN }} />)
         </span>
         <span className="flex items-center gap-1.5">
           <span className="inline-block w-4 h-1 rounded" style={{ backgroundColor: UNRIDDEN_COLOR }} /> 안 탄 구간
         </span>
-        <span>선을 누르면 노선 이름과 완주 구간이 나와요. 역과 역을 직선으로 이은 그림이라 실제 선로 모양과는 달라요.</span>
+        <span>선을 누르면 노선 이름과 완주 구간이 나와요. 선로 모양은 OpenStreetMap 선로를 따라 그렸고, 선로를 못 찾은 일부 구간만 직선이에요.</span>
       </div>
 
       {summary.ridden.length > 0 && (
@@ -237,7 +280,7 @@ export default function RideMap({ trips, onSelectLine }) {
                 onClick={() => onSelectLine(info.line.id)}
                 className="w-full text-left px-4 sm:px-5 py-3.5 flex items-center gap-3.5 transition hover:bg-[#fafafc] active:bg-[#f0f0f3]"
               >
-                <span className="inline-block w-4 h-1.5 rounded-full shrink-0" style={{ backgroundColor: mapColor(info.line) }} />
+                <span className="inline-block w-4 h-1.5 rounded-full shrink-0" style={{ backgroundColor: listColor(info.line) }} />
                 <span className="flex-1 min-w-0 text-[17px] text-ink truncate">{info.line.name}</span>
                 <span className="text-[13px] text-sub tabular-nums shrink-0">
                   약 {Math.round(info.riddenKm).toLocaleString()}km · {info.riddenSegments}/{info.totalSegments}
@@ -249,7 +292,7 @@ export default function RideMap({ trips, onSelectLine }) {
       )}
 
       <footer className="max-w-[720px] text-[12px] text-sub leading-relaxed mt-10">
-        역 위치와 바탕 지도는 OpenStreetMap(ODbL) 데이터예요. 바탕 지도는 인터넷에 연결돼 있을 때만 보여요.
+        역 위치·선로 모양·바탕 지도는 OpenStreetMap(ODbL) 데이터예요. 바탕 지도는 인터넷에 연결돼 있을 때만 보여요.
       </footer>
     </main>
   );

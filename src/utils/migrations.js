@@ -9,7 +9,9 @@
 //   금천구청→광명 + 경부고속선 광명→부산역).
 // - 바뀐 기록에는 원래 값(orig)을 남겨 둔다.
 
-export const CURRENT_DATA_VERSION = 3;
+import linesData from '../data/lines.json';
+
+export const CURRENT_DATA_VERSION = 4;
 
 const LINK = 'gwangmyeong-link-full';
 
@@ -110,6 +112,82 @@ function migrateTripsV3(trips) {
   return out;
 }
 
+// v4 (2026-11 동명이역 전수조사)
+// 서로 다른 곳에 있는 같은 이름의 역 30쌍을 지역명으로 나눴다(예: 부산 동해선 "송정" -> "송정(부산)").
+// 수도권 역은 원래 이름을 유지한다. 노선 id -> { 옛 이름: 새 이름 }
+const V4_RENAMES = {
+  'bgl': { '공항': '공항(부산)', '박물관': '박물관(김해)' },
+  'busan1': { '교대': '교대(부산)', '남산': '남산(부산)', '시청': '시청(부산)', '양정': '양정(부산)', '좌천': '좌천(동구)', '중앙': '중앙(부산)' },
+  'busan2': { '금곡': '금곡(부산)', '동백': '동백(부산)', '중동': '중동(부산)', '증산': '증산(부산)' },
+  'busan3': { '종합운동장': '종합운동장(부산)' },
+  'busan4': { '고촌': '고촌(부산)' },
+  'daegu1': { '교대': '교대(대구)', '대곡': '대곡(대구)', '신기': '신기(대구)', '신천': '신천(대구)', '중앙로': '중앙로(대구)' },
+  'daegu2': { '용산': '용산(대구)', '죽전': '죽전(대구)' },
+  'daegu3': { '구암': '구암(대구)', '남산': '남산(대구)', '동천': '동천(대구)' },
+  'daejeon1': { '구암': '구암(대전)', '시청': '시청(대전)', '신흥': '신흥(대전)', '용문': '용문(대전)', '월드컵경기장': '월드컵경기장(대전)', '중앙로': '중앙로(대전)' },
+  'donghae-full': { '교대': '교대(부산)', '좌천': '좌천(기장)', '송정': '송정(부산)' },
+  'donghae-metro': { '교대': '교대(부산)', '좌천': '좌천(기장)', '송정': '송정(부산)' },
+  'donghae-santa-train': { '신기': '신기(삼척)' },
+  'gimpo': { '마산': '마산(김포)' },
+  'gokseong-traintown': { '가정': '가정(곡성)' },
+  'gokseong-traintown-full': { '가정': '가정(곡성)' },
+  'gwangju1': { '공항': '공항(광주)', '운천': '운천(광주)', '화정': '화정(광주)' },
+  'haeundae-blueline': { '송정': '송정(부산)' },
+  'haeundae-blueline-full': { '송정': '송정(부산)' },
+  'yeongdong-full': { '신기': '신기(삼척)' },
+};
+
+function migrateTripsV4(trips) {
+  const out = {};
+  Object.entries(trips || {}).forEach(([pid, list]) => {
+    const m = V4_RENAMES[pid];
+    out[pid] = !m
+      ? list
+      : (list || []).map((t) => {
+          const from = m[t.from] || t.from;
+          const to = m[t.to] || t.to;
+          if (from === t.from && to === t.to) return t;
+          return { ...t, from, to, orig: t.orig || { lineId: pid, from: t.from, to: t.to } };
+        });
+  });
+  return out;
+}
+
+// 방문 역은 이름만 저장돼서 예전 "송정" 방문이 서울 5호선 송정인지 부산 송정인지 알 수 없다.
+// - 원래 이름이 아직 남아 있으면(수도권 역) 그 역 방문으로 유지한다.
+// - 새 이름의 역이 (옮긴 뒤) 구간 기록의 출발·도착역이면 그 역도 방문한 것으로 더한다.
+// - 원래 이름이 아예 없어진 경우(예: 구암 -> 구암(대구)/구암(대전))에 구간 기록 근거도 없으면,
+//   기록을 잃지 않도록 나뉜 역을 모두 방문으로 남긴다(사용자가 노선도에서 하나를 끌 수 있음).
+function migrateVisitedV4(visited, trips) {
+  const stillExists = new Set(linesData.flatMap((l) => l.stations || []));
+  const endpoints = new Set();
+  Object.values(trips || {}).forEach((list) => (list || []).forEach((t) => {
+    endpoints.add(t.from);
+    endpoints.add(t.to);
+  }));
+  const variants = {};
+  Object.values(V4_RENAMES).forEach((m) =>
+    Object.entries(m).forEach(([oldName, newName]) => {
+      if (!variants[oldName]) variants[oldName] = new Set();
+      variants[oldName].add(newName);
+    })
+  );
+  const next = new Set();
+  (visited || []).forEach((s) => {
+    const vs = variants[s];
+    if (!vs) {
+      next.add(s);
+      return;
+    }
+    const kept = stillExists.has(s);
+    if (kept) next.add(s);
+    const evidenced = [...vs].filter((v) => endpoints.has(v));
+    if (evidenced.length) evidenced.forEach((v) => next.add(v));
+    else if (!kept) vs.forEach((v) => next.add(v));
+  });
+  return Array.from(next);
+}
+
 // 저장된 원본(parsed)을 받아 최신 버전으로 옮긴 결과를 돌려준다. 옮길 것이 없으면 null.
 export function migrateProgress(parsed, storage, storageKey) {
   if (!parsed) return null;
@@ -129,6 +207,10 @@ export function migrateProgress(parsed, storage, storageKey) {
   if (version < 3) {
     next.trips = migrateTripsV3(parsed.trips);
     next.visited = (parsed.visited || []).map((s) => V3_RENAMES[s] || s);
+  }
+  if (version < 4) {
+    next.trips = migrateTripsV4(next.trips);
+    next.visited = migrateVisitedV4(next.visited, next.trips);
   }
   next.dataVersion = CURRENT_DATA_VERSION;
   return next;

@@ -63,6 +63,45 @@ const DISPLAY_NAME_OVERRIDES = {
   '양평(영등포)': '양평',
   '금호(영천)': '금호',
   '남포(보령)': '남포',
+  // 2026-11 전수조사: 서로 다른 곳의 동명이역(수도권 역은 원래 이름 유지, 다른 지역에 지역명을 붙임)
+  '가정(곡성)': '가정',
+  '고촌(부산)': '고촌',
+  '공항(광주)': '공항',
+  '공항(부산)': '공항',
+  '교대(대구)': '교대',
+  '교대(부산)': '교대',
+  '구암(대구)': '구암',
+  '구암(대전)': '구암',
+  '금곡(부산)': '금곡',
+  '남산(대구)': '남산',
+  '남산(부산)': '남산',
+  '대곡(대구)': '대곡',
+  '동백(부산)': '동백',
+  '동천(대구)': '동천',
+  '마산(김포)': '마산',
+  '박물관(김해)': '박물관',
+  '송정(부산)': '송정',
+  '시청(대전)': '시청',
+  '시청(부산)': '시청',
+  '신기(대구)': '신기',
+  '신기(삼척)': '신기',
+  '신천(대구)': '신천',
+  '신흥(대전)': '신흥',
+  '양정(부산)': '양정',
+  '용문(대전)': '용문',
+  '용산(대구)': '용산',
+  '운천(광주)': '운천',
+  '월드컵경기장(대전)': '월드컵경기장',
+  '종합운동장(부산)': '종합운동장',
+  '좌천(기장)': '좌천',
+  '좌천(동구)': '좌천',
+  '죽전(대구)': '죽전',
+  '중동(부산)': '중동',
+  '중앙(부산)': '중앙',
+  '중앙로(대구)': '중앙로',
+  '중앙로(대전)': '중앙로',
+  '증산(부산)': '증산',
+  '화정(광주)': '화정',
 };
 
 export function displayStationName(name) {
@@ -230,6 +269,63 @@ export function computePhysicalRegistry() {
     map.set(l.id, l.stations || []);
   });
   return map;
+}
+
+// 노선의 각 구간(stations[i]↔stations[i+1])을 칠할 운행계통 색. 국철(공식 색이 없는 물리 노선)은
+// 그 선로 위를 실제로 다니는 도시철도·광역전철 운행계통(이 물리 노선을 physicalLineId/physicalSegments로
+// 쓰는 운행계통) 중 두 역에 연달아 서는 것이 있으면 그 상징색을 쓴다(예: 경부선 서울역~천안 -> 1호선 색,
+// 동해선 부전~태화강 -> 동해선 운행계통 색). 예전 기준(양 끝 역을 둘 다 지나는 아무 노선)은 다른 선로의
+// 노선까지 잡아서, 경부선 대구~동대구가 대구 도시철도 1호선 색으로 칠해지는 식의 오류가 있었다.
+// 그런 운행계통이 없는 구간은 null. 공식 색이 있는 노선은 모든 구간이 자기 색이다.
+const servicesByPhysical = new Map();
+ALL_LINES.forEach((l) => {
+  // 관광열차(S-train·바다열차 등)는 운행계통 상징색이 아니라서 제외한다
+  if (l.kind !== 'urban' || l.networkId === 'tourist' || !hasOfficialColor(l)) return;
+  if (!l.physicalLineId && !(l.physicalSegments && l.physicalSegments.length)) return;
+  getUnderlyingPhysicalIds(l).forEach((pid) => {
+    if (!servicesByPhysical.has(pid)) servicesByPhysical.set(pid, []);
+    servicesByPhysical.get(pid).push(l);
+  });
+});
+
+function stopsConsecutively(stations, a, b) {
+  for (let i = 0; i < stations.length - 1; i++) {
+    if ((stations[i] === a && stations[i + 1] === b) || (stations[i] === b && stations[i + 1] === a)) return true;
+  }
+  return false;
+}
+
+export function getSegmentColors(line) {
+  const stations = getPhysicalStations(line);
+  const n = Math.max(0, stations.length - 1);
+  if (hasOfficialColor(line)) return Array(n).fill(line.color);
+  const services = (line.kind === 'physical' && servicesByPhysical.get(line.id)) || [];
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const svc = services.find((l) => stopsConsecutively(l.stations || [], stations[i], stations[i + 1]));
+    out.push(svc ? svc.color : null);
+  }
+  return out;
+}
+
+// 목록의 노선 색 표시(동그라미/네모, 진행 막대)에 쓸 대표 색. 공식 색이 있으면 그 색, 없으면 구간의
+// 절반 이상을 한 운행계통이 맡을 때 그 운행계통 색(예: 경인선 -> 1호선 색), 그것도 아니면 기본 짙은 회색.
+const representativeColorCache = new Map();
+export function representativeColor(line) {
+  if (!line) return '#262626';
+  if (hasOfficialColor(line)) return line.color;
+  if (line.kind !== 'physical') return displayColor(line);
+  if (representativeColorCache.has(line.id)) return representativeColorCache.get(line.id);
+  const colors = getSegmentColors(line);
+  const counts = new Map();
+  colors.forEach((c) => c && counts.set(c, (counts.get(c) || 0) + 1));
+  let best = null;
+  counts.forEach((cnt, c) => {
+    if (!best || cnt > best[1]) best = [c, cnt];
+  });
+  const color = best && colors.length && best[1] * 2 >= colors.length ? best[0] : displayColor(line);
+  representativeColorCache.set(line.id, color);
+  return color;
 }
 
 export function getStationStyles(line, transferInfo) {

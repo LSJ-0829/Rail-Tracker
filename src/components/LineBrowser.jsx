@@ -1,12 +1,12 @@
 import { useState, useMemo } from "react";
-import { computeLineStats, displayColor, hasOfficialColor } from "../utils/railData";
+import { computeLineStats, hasOfficialColor, representativeColor } from "../utils/railData";
 import { Chevron } from "./Lobby";
 
 export function LineSwatch({ line, size = 12 }) {
   return (
     <span
       className={`inline-block shrink-0 ${hasOfficialColor(line) ? "rounded-full" : "rounded-[3px]"}`}
-      style={{ width: size, height: size, backgroundColor: displayColor(line) }}
+      style={{ width: size, height: size, backgroundColor: representativeColor(line) }}
     />
   );
 }

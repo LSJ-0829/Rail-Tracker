@@ -43,6 +43,7 @@ src/
     networks.json   # 지역/카테고리 목록 (수도권/부산/대구/광주/대전/관광열차/전국 물리 노선)
     lines.json      # 노선별 역 순서, 색상, kind(urban|physical), physicalLineId
     stationCoords.json # 지도용 역 좌표 { 물리노선 id: { 역 이름: [위도, 경도] } } (자동 생성, 아래 참고)
+    trackShapes.json   # 지도용 선로 모양 { 물리노선 id: [구간별 polyline | null] } (자동 생성)
   hooks/
     useProgress.js  # 방문 역 / 물리 노선별 구간 기록을 localStorage에 저장·조회
     useAbroad.js    # 해외 기록 (나라 단위, 완주율과 무관, 별도 키에 저장)
@@ -184,31 +185,68 @@ npm run build
   노출됩니다. `category: "tourist"`만 있고 짝이 되는 서비스 항목이 없으면 "서비스로 찾기"
   목록에서 빠지니 새 지자체 관광열차를 추가할 때는 항상 이 쌍을 함께 만들어 주세요.
 
-## 지도용 역 좌표 (`src/data/stationCoords.json`)
+## 지도 데이터: 역 좌표와 선로 모양
 
-`scripts/build_station_coords.py`가 OpenStreetMap(ODbL) 역 데이터에서 만든 파일입니다.
-정부 공공데이터포털 표준데이터는 로그인 없이 내려받을 수 없어 OSM을 출처로 썼습니다.
+`src/data/stationCoords.json`(역 좌표)과 `src/data/trackShapes.json`(역 사이 선로 모양)은 모두
+OpenStreetMap(ODbL) 데이터로 만든 파일입니다. 정부 공공데이터포털 표준데이터는 로그인 없이 내려받을 수
+없어 OSM을 출처로 썼습니다. 원본은 Geofabrik 대한민국 추출본 하나만 씁니다(Overpass 공용 서버는 자주
+과부하라 쓰지 않음).
 
-- 1순위 후보는 `railway=station/halt` 등 역 노드, 2순위는 신호장·yard·폐역·공사 중 역과
-  "OO역" 승강장입니다. 2순위는 이웃 역과 25km(고속선 80km) 이내일 때만 씁니다.
-- 동명이역(서울 용산/대구 용산 등)은 노선 안에서 이웃 역에 가장 가까운 후보를 고르고, 같은
-  노선의 다른 역들과 동떨어진 단일 후보는 버립니다.
-- 2026-11-20 생성 기준 지도 대상 1,433개 역 중 1,425개를 매칭했습니다. 좌표가 없는 역(경부선
-  서창·세천·신암, 동해선 북면, 서해선 남양, 오송선 서창신호장, 왕송호수 레일바이크 시작점·반환점)은
-  지도에서 건너뛰고 앞뒤 역을 바로 잇습니다. 건너뛴 사이 구간이 전부 탄 구간일 때만 탄 것으로 칠합니다.
-- 노선 데이터를 고친 뒤 다시 만들려면 Overpass에서 역(`osm.json`)과 2순위 후보(`tier2.json`)를
-  받아 `python3 scripts/build_station_coords.py osm.json tier2.json src/data/lines.json src/data/stationCoords.json`
-  을 실행하고, 출력의 MISSING·FAR 목록을 확인합니다. Overpass 쿼리(https://overpass-api.de/api/interpreter):
+```bash
+pip install osmium
+curl -L -o kr.osm.pbf https://download.geofabrik.de/asia/south-korea-latest.osm.pbf
+python3 scripts/extract_osm_rail.py kr.osm.pbf out/          # out/osm.json, tier2.json, rail.json
+python3 scripts/build_station_coords.py out/osm.json out/tier2.json src/data/lines.json src/data/stationCoords.json
+python3 scripts/build_track_shapes.py out/rail.json src/data/lines.json src/data/stationCoords.json src/data/trackShapes.json
+python3 scripts/audit_homonyms.py src/data/lines.json src/data/stationCoords.json   # 동명이역 점검
+```
 
-  ```
-  # osm.json
-  [out:json][timeout:170];area["ISO3166-1"="KR"]->.a;(node["railway"~"station|halt"](area.a);
-  node["public_transport"="station"]["train"="yes"](area.a);node["station"~"subway|light_rail|monorail"](area.a););out tags center;
-  # tier2.json
-  [out:json][timeout:190];area["ISO3166-1"="KR"]->.a;(nwr["name"]["railway"~"^(yard|signal_box|stop|tram_stop|junction|halt|station|service_station)$"](area.a);
-  nwr["name"]["disused:railway"~"station|halt"](area.a);nwr["name"]["construction:railway"~"station|stop"](area.a);
-  nwr["name"]["railway:ref"](area.a);nwr["name"~"역$"]["public_transport"="platform"](area.a););out tags center;
-  ```
+**역 좌표** (`build_station_coords.py`)
+- 1순위 후보는 `railway=station/halt` 등 역, 2순위는 신호장·yard·폐역·공사 중 역과 "OO역" 승강장입니다.
+  2순위는 이웃 역과 25km(고속선 80km) 이내일 때만 씁니다.
+- 이름이 같은 후보가 여럿이면 노선 안에서 이웃 역에 가장 가까운 것을 고르고, 같은 노선의 다른 역들과
+  동떨어진 단일 후보는 버립니다. 같은 역인데 노선마다 다른 노드가 잡힌 경우는 `SAME_AS`로 맞춥니다(경북선 김천).
+- 2026-11-22 기준 지도 대상 1,433개 역 중 1,425개를 매칭했습니다. 좌표가 없는 역(경부선 서창·세천·신암,
+  동해선 북면, 서해선 남양, 오송선 서창신호장, 왕송호수 레일바이크 시작점·반환점)은 지도에서 건너뛰고
+  앞뒤 역을 직선으로 잇습니다. 건너뛴 사이 구간이 전부 탄 구간일 때만 탄 것으로 칠합니다.
+
+**선로 모양** (`build_track_shapes.py`)
+- 물리 노선의 역과 역 사이마다 OSM 선로망에서 경로를 찾습니다(A*). 측선·야드·폐선은 비싸게, 노선 이름과
+  같은 이름의 선로는 싸게, 고속선은 `highspeed=yes` 선로를 싸게 쳐서 나란한 다른 노선이나 옛 선형으로
+  빠지지 않게 합니다. 경로가 직선 거리의 3배(또는 +3km)를 넘으면 버리고 그 구간만 직선으로 그립니다.
+- 경로는 약 15m 오차로 단순화해 Google polyline으로 저장합니다(전체 약 60KB).
+- 2026-11-22 기준 1,350개 구간 중 1,333개를 선로 모양으로 그립니다. OSM 선로가 끊겨 있거나 너무 돌아가서
+  직선으로 남은 구간: 경부선 김천~아포, 동해선 동래~안락, 장항선 신창~도고온천, 경북선 김천~옥산, 곡성
+  섬진강 기차마을 곡성~가정. 나머지 직선 구간은 위의 좌표 없는 역에 붙은 구간입니다.
+
+**지도 색**
+- 탄 구간은 그 선로를 실제로 다니는 도시철도·광역전철 운행계통 색으로 칠합니다(`getSegmentColors`).
+  예: 경부선 서울역~천안은 1호선 색, 경인선은 1호선 색, 동해선 부전~태화강은 동해선 운행계통 색.
+  "실제로 다니는"은 그 물리 노선을 `physicalLineId`/`physicalSegments`로 쓰고 두 역에 연달아 서는 운행계통이라는
+  뜻이라, 다른 선로의 노선(예: 경부선 대구~동대구 옆의 대구 도시철도 1호선)은 잡히지 않습니다. 관광열차는 제외합니다.
+- 운행계통이 없는 국철 구간은 지도에서만 자홍색(#e3006d)으로 칠합니다.
+- 노선 목록의 색 표시는 구간의 절반 이상을 한 운행계통이 맡으면 그 색입니다(`representativeColor`,
+  예: 경인선 → 1호선 색). 공식 노선색이 없는 노선은 계속 네모로 표시합니다.
+
+## 동명이역 (서로 다른 곳의 같은 이름 역)
+
+방문 기록은 역 이름으로 저장되기 때문에, 이름만 같은 다른 역이 있으면 한쪽을 방문 체크할 때 다른 쪽도 함께
+방문 처리됩니다. 그래서 데이터에서 이름을 지역명으로 나누고, 화면에는 `DISPLAY_NAME_OVERRIDES`로 원래 이름만
+보여줍니다. 원칙: 수도권 역은 원래 이름을 유지하고 다른 지역 역에 지역명을 붙이며, 수도권에 없는 이름은 양쪽
+모두 붙입니다(예외: 마산은 경전선 마산역이 원래 이름, 김포골드라인 쪽이 `마산(김포)`).
+
+2026-11 전수조사(`scripts/audit_homonyms.py`)로 나눈 30쌍: 가정(곡성), 고촌(부산), 공항(부산)/공항(광주),
+교대(부산)/교대(대구), 구암(대구)/구암(대전), 금곡(부산), 남산(부산)/남산(대구), 대곡(대구), 동백(부산),
+동천(대구), 마산(김포), 박물관(김해), 시청(부산)/시청(대전), 신기(대구)/신기(삼척), 신천(대구), 신흥(대전),
+양정(부산), 용문(대전), 용산(대구), 운천(광주), 월드컵경기장(대전), 종합운동장(부산), 좌천(동구)/좌천(기장),
+죽전(대구), 중동(부산), 중앙(부산), 중앙로(대구)/중앙로(대전), 증산(부산), 화정(광주), 송정(부산).
+같은 곳의 역은 같은 이름을 유지합니다(예: 부산 1호선·동해선 교대 → 둘 다 `교대(부산)`, 동해선·블루라인 송정 →
+둘 다 `송정(부산)`). 이전 분리분: 판교(서천), 상동(밀양), 양원(봉화), 가좌(인천), 양평(영등포), 금호(영천), 남포(보령).
+
+저장된 기록은 데이터 버전 4에서 한 번 옮깁니다(`migrations.js`). 구간 기록은 노선별로 저장돼 있어 정확히 옮겨지고,
+방문 역은 이름만 있어 이렇게 처리합니다: 원래 이름이 남아 있으면(수도권 역) 그 역 방문으로 유지, 새 이름 역이 구간
+기록의 출발·도착역이면 그 역도 방문으로 추가, 원래 이름이 아예 없어졌는데 근거가 없으면 나뉜 역을 모두 방문으로
+남깁니다(노선도에서 하나를 끄면 됨). 옮기기 전 원본은 `rail-progress-v2-backup-v3`에 백업됩니다.
 
 ## 알려진 한계 / 남은 작업
 
