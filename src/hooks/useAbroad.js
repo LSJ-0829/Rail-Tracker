@@ -65,7 +65,8 @@ function save(countries) {
 /**
  * 해외 철도 기록 (나라 단위).
  * Country: { id, name, note, rides: Ride[], createdAt }
- * Ride: { id, line, from, to, date, via, note, trip? }  — trip은 v1에서 옮겨 온 여행 이름
+ * Ride: { id, company?, line, from, to, date, via, note, trip? }
+ *   company: 철도 회사 이름 (이 필드가 생기기 전 기록에는 없다), trip: v1에서 옮겨 온 여행 이름
  */
 export function useAbroad() {
   const [countries, setCountries] = useState(() => load());

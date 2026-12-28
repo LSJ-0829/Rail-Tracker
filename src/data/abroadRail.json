@@ -1,0 +1,37 @@
+[
+  {
+    "id": "us",
+    "name": "미국",
+    "aliases": ["USA", "US", "United States", "America"],
+    "companies": [
+      {
+        "id": "mts",
+        "name": "샌디에고 MTS",
+        "aliases": ["MTS", "San Diego MTS", "샌디에고 트롤리", "San Diego Trolley"],
+        "lines": [
+          {
+            "id": "blue",
+            "name": "블루라인",
+            "aliases": ["Blue Line", "MTS Blue Line", "MTS 블루라인", "샌디에고 트롤리 블루라인", "San Diego Trolley Blue Line"],
+            "color": "#0061b0",
+            "stations": ["UTC", "Executive Drive", "UC San Diego Health La Jolla", "UC San Diego Central Campus", "VA Medical Center", "Nobel Drive", "Balboa Avenue", "Clairemont Drive", "Tecolote Road", "Old Town", "Washington Street", "Middletown", "County Center / Little Italy", "Santa Fe Depot", "America Plaza", "Civic Center", "Fifth Avenue", "City College", "Park & Market", "12th & Imperial", "Barrio Logan", "Harborside", "Pacific Fleet", "8th Street", "24th Street", "E Street", "H Street", "Palomar Street", "Palm Avenue", "Iris Avenue", "Beyer Blvd.", "San Ysidro"]
+          },
+          {
+            "id": "orange",
+            "name": "오렌지라인",
+            "aliases": ["Orange Line", "MTS Orange Line", "MTS 오렌지라인", "샌디에고 트롤리 오렌지라인", "San Diego Trolley Orange Line"],
+            "color": "#f28c00",
+            "stations": ["Courthouse", "Civic Center", "Fifth Avenue", "City College", "Park & Market", "12th & Imperial", "25th & Commercial", "32nd & Commercial", "47th Street", "Euclid Avenue", "Encanto / 62nd Street", "Massachusetts Avenue", "Lemon Grove Depot", "Spring Street", "La Mesa Blvd.", "Grossmont", "Amaya Drive", "El Cajon"]
+          },
+          {
+            "id": "green",
+            "name": "그린라인",
+            "aliases": ["Green Line", "MTS Green Line", "MTS 그린라인", "샌디에고 트롤리 그린라인", "San Diego Trolley Green Line"],
+            "color": "#00873f",
+            "stations": ["12th & Imperial", "Gaslamp Quarter", "Convention Center", "Seaport Village", "Santa Fe Depot", "County Center / Little Italy", "Middletown", "Washington Street", "Old Town", "Morena / Linda Vista", "Fashion Valley", "Hazard Center", "Mission Valley Center", "Rio Vista", "Fenton Parkway", "Stadium", "Mission San Diego", "Grantville", "SDSU", "UC San Diego Health East", "70th Street", "Grossmont", "Amaya Drive", "El Cajon"]
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -29,7 +29,8 @@
    구간은 지도에서만 자홍색(#e3006d)으로 칠합니다. 선을 누르면 노선 이름과 완주 구간이 나오고
    그 노선 화면으로 갈 수 있습니다. 바탕 지도는 OpenStreetMap 타일이라 온라인일 때만 보입니다.
 5. **✈️ 해외** — 해외에서 탄 구간을 나라 단위로 묶어 기록합니다. 노선·역 이름은 자유 입력이고,
-   역 목록이 등록된 노선망(현재 미국: 샌디에고 트롤리)은 골라서 넣으면 노선별 완주율도 나옵니다.
+   사철이 많은 나라를 위해 **나라 → 회사 → 노선** 순으로 기록합니다. 역 목록이 등록된 회사
+   (현재 미국: 샌디에고 MTS 3개 노선)는 골라서 넣으면 노선별 완주율도 나옵니다.
    **국내 전체 완주율·노선별 완주율·역 방문 집계에는 포함되지 않습니다.** 국내 기록과 다른
    localStorage 키(`rail-abroad-v2`)에 따로 저장되어 국내 "전체 기록 초기화"나 국내 데이터
    마이그레이션의 영향을 받지 않습니다. 같은 이름의 나라는 하나로만 만들어집니다(공백·대소문자 무시).
@@ -45,7 +46,7 @@ src/
     lines.json      # 노선별 역 순서, 색상, kind(urban|physical), physicalLineId
     stationCoords.json # 지도용 역 좌표 { 물리노선 id: { 역 이름: [위도, 경도] } } (자동 생성, 아래 참고)
     trackShapes.json   # 지도용 선로 모양 { 물리노선 id: [구간별 polyline | null] } (자동 생성)
-    abroadNetworks.json # 해외 노선망별 역 순서 (나라 이름으로 연결, 추가하면 해외 화면에 바로 나옴)
+    abroadRail.json # 해외 철도: 나라 > companies(회사) > lines(노선) > stations(역 순서). 추가하면 화면에 바로 나옴
   hooks/
     useProgress.js  # 방문 역 / 물리 노선별 구간 기록을 localStorage에 저장·조회
     useAbroad.js    # 해외 기록 (나라 단위, 완주율과 무관, 별도 키에 저장)
@@ -60,7 +61,7 @@ src/
     AbroadPage.jsx   # 해외 나라 목록·상세
   utils/
     railData.js      # lines.json/networks.json을 읽어 통계·물리노선 레지스트리 계산
-    abroadData.js    # 해외 노선망 찾기·노선별 완주율 계산
+    abroadData.js    # 해외 회사·노선 찾기, 노선별 완주율 계산
   App.jsx
   main.jsx
 ```
