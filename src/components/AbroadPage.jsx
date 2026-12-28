@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { todayStr } from "../hooks/useProgress";
 import { countryKey } from "../hooks/useAbroad";
+import { companiesForCountry, rideLineLabel, computeAbroadProgress } from "../utils/abroadData";
 import { Chevron } from "./Lobby";
 
 const COUNTRY_SUGGESTIONS = [
@@ -16,6 +17,11 @@ function formatDate(d) {
   const [y, m, day] = d.split("-").map(Number);
   if (!y || !m || !day) return d;
   return `${y}. ${m}. ${day}.`;
+}
+
+// 회사가 다르면 이름이 같은 노선도 따로 센다
+function countLines(countryName, rides) {
+  return new Set(rides.filter((r) => (r.line || "").trim()).map((r) => rideLineLabel(countryName, r))).size;
 }
 
 function lastRideDate(country) {
@@ -69,7 +75,7 @@ export default function AbroadPage({ abroad }) {
   });
   const rideCount = countries.reduce((n, c) => n + (c.rides || []).length, 0);
   const lineCount = countries.reduce(
-    (n, c) => n + new Set((c.rides || []).map((r) => (r.line || "").trim()).filter(Boolean)).size,
+    (n, c) => n + countLines(c.name, c.rides || []),
     0
   );
 
@@ -195,7 +201,28 @@ function AddCountryForm({ onSubmit }) {
   );
 }
 
-function RideForm({ knownLines, onAdd }) {
+const CUSTOM = "custom";
+
+function StationSelect({ stations, value, onChange }) {
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} className="field appearance-none">
+      <option value="">역 선택</option>
+      {stations.map((s) => (
+        <option key={s} value={s}>
+          {s}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+// companies: 이 나라에 등록된 철도 회사. 회사 → 노선 → 역 순으로 고르고, 등록되지 않은 것은 자유 입력이다.
+function RideForm({ companies, knownCompanies, knownLines, onAdd }) {
+  const [companyId, setCompanyId] = useState(companies[0]?.id || CUSTOM);
+  const [lineId, setLineId] = useState(companies[0]?.lines[0]?.id || CUSTOM);
+  const presetCompany = companies.find((c) => c.id === companyId) || null;
+  const preset = presetCompany?.lines.find((l) => l.id === lineId) || null;
+  const [company, setCompany] = useState("");
   const [line, setLine] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -211,13 +238,37 @@ function RideForm({ knownLines, onAdd }) {
     return () => clearTimeout(t);
   }, [saved]);
 
+  const changePreset = (nextCompanyId, nextLineId) => {
+    setCompanyId(nextCompanyId);
+    setLineId(nextLineId);
+    setError("");
+    // 새 노선에도 있는 역(환승역)이면 남기고, 없는 역은 비운다
+    const next = companies.find((c) => c.id === nextCompanyId)?.lines.find((l) => l.id === nextLineId);
+    if (next) {
+      if (!next.stations.includes(from)) setFrom("");
+      if (!next.stations.includes(to)) setTo("");
+    }
+  };
+
   const submit = () => {
     if (!from.trim() || !to.trim()) {
-      setError("출발역과 도착역을 적어 주세요.");
+      setError(preset ? "출발역과 도착역을 골라 주세요." : "출발역과 도착역을 적어 주세요.");
+      return;
+    }
+    if (preset && from === to) {
+      setError("출발역과 도착역이 같아요.");
       return;
     }
     setError("");
-    onAdd({ line: line.trim(), from: from.trim(), to: to.trim(), date, via: via.trim(), note: note.trim() });
+    onAdd({
+      company: presetCompany ? presetCompany.name : company.trim(),
+      line: preset ? preset.name : line.trim(),
+      from: from.trim(),
+      to: to.trim(),
+      date,
+      via: via.trim(),
+      note: note.trim(),
+    });
     // 이어서 타는 경우가 많으니 노선·날짜는 남기고, 도착역을 다음 출발역으로 넣어 둔다
     setFrom(to.trim());
     setTo("");
@@ -227,28 +278,88 @@ function RideForm({ knownLines, onAdd }) {
 
   return (
     <div className="card p-5 sm:p-6">
-      <div className="grid sm:grid-cols-3 gap-3 mb-3">
-        <Field label="노선 (선택)">
-          <input
-            value={line}
-            onChange={(e) => setLine(e.target.value)}
-            list="abroad-line-suggestions"
-            placeholder="예: 도카이도 신칸센"
-            className="field"
-          />
-          <datalist id="abroad-line-suggestions">
-            {knownLines.map((l) => (
-              <option key={l} value={l} />
-            ))}
-          </datalist>
-        </Field>
-        <Field label="출발역">
-          <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="예: 도쿄" className="field" />
-        </Field>
-        <Field label="도착역">
-          <input value={to} onChange={(e) => setTo(e.target.value)} placeholder="예: 신오사카" className="field" />
-        </Field>
+      <div className="grid sm:grid-cols-2 gap-3 mb-3">
+        {companies.length > 0 && (
+          <Field label="회사" className={presetCompany ? "" : "sm:col-span-2"}>
+            <select
+              value={companyId}
+              onChange={(e) => {
+                const next = companies.find((c) => c.id === e.target.value);
+                changePreset(e.target.value, next?.lines[0]?.id || CUSTOM);
+              }}
+              className="field appearance-none"
+            >
+              {companies.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+              <option value={CUSTOM}>다른 회사 직접 입력</option>
+            </select>
+          </Field>
+        )}
+        {presetCompany && (
+          <Field label="노선">
+            <select value={lineId} onChange={(e) => changePreset(companyId, e.target.value)} className="field appearance-none">
+              {presetCompany.lines.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+              <option value={CUSTOM}>다른 노선 직접 입력</option>
+            </select>
+          </Field>
+        )}
+        {!presetCompany && (
+          <Field label="회사 (선택)" className="sm:col-span-2">
+            <input
+              value={company}
+              onChange={(e) => setCompany(e.target.value)}
+              list="abroad-company-suggestions"
+              placeholder="예: JR 도카이, 한큐 전철"
+              className="field"
+            />
+            <datalist id="abroad-company-suggestions">
+              {knownCompanies.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+          </Field>
+        )}
       </div>
+      {preset ? (
+        <div className="grid sm:grid-cols-2 gap-3 mb-3">
+          <Field label="출발역">
+            <StationSelect stations={preset.stations} value={from} onChange={setFrom} />
+          </Field>
+          <Field label="도착역">
+            <StationSelect stations={preset.stations} value={to} onChange={setTo} />
+          </Field>
+        </div>
+      ) : (
+        <div className="grid sm:grid-cols-3 gap-3 mb-3">
+          <Field label="노선 (선택)">
+            <input
+              value={line}
+              onChange={(e) => setLine(e.target.value)}
+              list="abroad-line-suggestions"
+              placeholder="예: 도카이도 신칸센"
+              className="field"
+            />
+            <datalist id="abroad-line-suggestions">
+              {knownLines.map((l) => (
+                <option key={l} value={l} />
+              ))}
+            </datalist>
+          </Field>
+          <Field label="출발역">
+            <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="예: 도쿄" className="field" />
+          </Field>
+          <Field label="도착역">
+            <input value={to} onChange={(e) => setTo(e.target.value)} placeholder="예: 신오사카" className="field" />
+          </Field>
+        </div>
+      )}
       <div className="grid sm:grid-cols-3 gap-3 mb-5">
         <Field label="날짜">
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="field" />
@@ -318,11 +429,15 @@ function CountryDetail({ country, isNameTaken, onBack, onUpdate, onDelete, onAdd
   // 최근 기록이 위로
   const rides = [...(country.rides || [])].sort((a, b) => ((a.date || "") < (b.date || "") ? 1 : -1));
   const knownLines = Array.from(new Set(rides.map((r) => r.line).filter(Boolean)));
+  const knownCompanies = Array.from(new Set(rides.map((r) => r.company).filter(Boolean)));
+
+  const companies = companiesForCountry(country.name);
+  const progress = computeAbroadProgress(country.name, rides);
 
   // 노선별로 몇 구간 탔는지
   const byLine = new Map();
   rides.forEach((r) => {
-    const key = r.line || "노선 미입력";
+    const key = rideLineLabel(country.name, r) || "노선 미입력";
     byLine.set(key, (byLine.get(key) || 0) + 1);
   });
 
@@ -352,7 +467,7 @@ function CountryDetail({ country, isNameTaken, onBack, onUpdate, onDelete, onAdd
           <h1 className="headline text-[34px] sm:text-[48px] leading-tight mb-2">{country.name}</h1>
           <p className="text-[15px] text-sub flex flex-wrap gap-x-3">
             <span className="tabular-nums">
-              {rides.length}개 구간 · {knownLines.length}개 노선
+              {rides.length}개 구간 · {countLines(country.name, rides)}개 노선
             </span>
             <button onClick={() => setEditing(true)} className="text-link">
               편집
@@ -375,8 +490,30 @@ function CountryDetail({ country, isNameTaken, onBack, onUpdate, onDelete, onAdd
 
       <section className="max-w-[720px] mb-12">
         <h2 className="headline text-[28px] mb-4 px-1">구간 기록 추가</h2>
-        <RideForm key={country.id} knownLines={knownLines} onAdd={onAddRide} />
+        <RideForm key={`${country.id}:${country.name}`} companies={companies} knownCompanies={knownCompanies} knownLines={knownLines} onAdd={onAddRide} />
       </section>
+
+      {progress.map((c) => (
+        <section key={c.id} className="max-w-[720px] mb-12">
+          <h2 className="headline text-[28px] mb-4 px-1">{c.name}</h2>
+          <div className="grouped">
+            {c.lines.map((l) => (
+              <div key={l.id} className="px-4 sm:px-5 py-3.5">
+                <div className="flex items-baseline gap-3 mb-2">
+                  <span className="flex-1 min-w-0 text-[17px] text-ink truncate">{l.name}</span>
+                  <span className="text-[13px] text-sub tabular-nums shrink-0">
+                    역 사이 {l.done}/{l.total} · {l.percent}%
+                  </span>
+                </div>
+                <div className="h-1.5 rounded-full bg-[#e8e8ed] overflow-hidden">
+                  <div className="h-full rounded-full" style={{ width: `${l.percent}%`, backgroundColor: l.color }} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="text-[12px] text-sub mt-3 px-1">같은 선로를 쓰는 노선끼리는 탄 구간이 함께 채워져요.</p>
+        </section>
+      ))}
 
       <section className="max-w-[720px] mb-14">
         <h2 className="headline text-[28px] mb-4 px-1">
@@ -396,7 +533,7 @@ function CountryDetail({ country, isNameTaken, onBack, onUpdate, onDelete, onAdd
                   </div>
                   <div className="text-[13px] text-sub mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5">
                     <span className="tabular-nums">{formatDate(r.date)}</span>
-                    {r.line && <span>{r.line}</span>}
+                    {rideLineLabel(country.name, r) && <span>{rideLineLabel(country.name, r)}</span>}
                     {r.via && <span>{r.via}</span>}
                     {r.trip && <span>{r.trip}</span>}
                   </div>
