@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { todayStr } from "../hooks/useProgress";
 import { countryKey } from "../hooks/useAbroad";
+import { networksForCountry, computeAbroadProgress } from "../utils/abroadData";
 import { Chevron } from "./Lobby";
 
 const COUNTRY_SUGGESTIONS = [
@@ -195,7 +196,26 @@ function AddCountryForm({ onSubmit }) {
   );
 }
 
-function RideForm({ knownLines, onAdd }) {
+const CUSTOM = "custom";
+
+function StationSelect({ stations, value, onChange }) {
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} className="field appearance-none">
+      <option value="">역 선택</option>
+      {stations.map((s) => (
+        <option key={s} value={s}>
+          {s}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+// networks: 이 나라에 역 목록이 등록된 노선망. 있으면 노선·역을 골라서 넣고, 없으면 전부 자유 입력이다.
+function RideForm({ networks, knownLines, onAdd }) {
+  const presetLines = networks.flatMap((n) => n.lines);
+  const [presetId, setPresetId] = useState(presetLines[0]?.id || CUSTOM);
+  const preset = presetLines.find((l) => l.id === presetId) || null;
   const [line, setLine] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -211,13 +231,28 @@ function RideForm({ knownLines, onAdd }) {
     return () => clearTimeout(t);
   }, [saved]);
 
+  const changePreset = (id) => {
+    setPresetId(id);
+    setError("");
+    // 새 노선에도 있는 역(환승역)이면 남기고, 없는 역은 비운다
+    const next = presetLines.find((l) => l.id === id);
+    if (next) {
+      if (!next.stations.includes(from)) setFrom("");
+      if (!next.stations.includes(to)) setTo("");
+    }
+  };
+
   const submit = () => {
     if (!from.trim() || !to.trim()) {
-      setError("출발역과 도착역을 적어 주세요.");
+      setError(preset ? "출발역과 도착역을 골라 주세요." : "출발역과 도착역을 적어 주세요.");
+      return;
+    }
+    if (preset && from === to) {
+      setError("출발역과 도착역이 같아요.");
       return;
     }
     setError("");
-    onAdd({ line: line.trim(), from: from.trim(), to: to.trim(), date, via: via.trim(), note: note.trim() });
+    onAdd({ line: preset ? preset.name : line.trim(), from: from.trim(), to: to.trim(), date, via: via.trim(), note: note.trim() });
     // 이어서 타는 경우가 많으니 노선·날짜는 남기고, 도착역을 다음 출발역으로 넣어 둔다
     setFrom(to.trim());
     setTo("");
@@ -227,28 +262,55 @@ function RideForm({ knownLines, onAdd }) {
 
   return (
     <div className="card p-5 sm:p-6">
-      <div className="grid sm:grid-cols-3 gap-3 mb-3">
-        <Field label="노선 (선택)">
-          <input
-            value={line}
-            onChange={(e) => setLine(e.target.value)}
-            list="abroad-line-suggestions"
-            placeholder="예: 도카이도 신칸센"
-            className="field"
-          />
-          <datalist id="abroad-line-suggestions">
-            {knownLines.map((l) => (
-              <option key={l} value={l} />
+      {presetLines.length > 0 && (
+        <Field label="노선" className="mb-3">
+          <select value={presetId} onChange={(e) => changePreset(e.target.value)} className="field appearance-none">
+            {networks.map((n) => (
+              <optgroup key={n.id} label={n.name}>
+                {n.lines.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+              </optgroup>
             ))}
-          </datalist>
+            <option value={CUSTOM}>다른 노선 직접 입력</option>
+          </select>
         </Field>
-        <Field label="출발역">
-          <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="예: 도쿄" className="field" />
-        </Field>
-        <Field label="도착역">
-          <input value={to} onChange={(e) => setTo(e.target.value)} placeholder="예: 신오사카" className="field" />
-        </Field>
-      </div>
+      )}
+      {preset ? (
+        <div className="grid sm:grid-cols-2 gap-3 mb-3">
+          <Field label="출발역">
+            <StationSelect stations={preset.stations} value={from} onChange={setFrom} />
+          </Field>
+          <Field label="도착역">
+            <StationSelect stations={preset.stations} value={to} onChange={setTo} />
+          </Field>
+        </div>
+      ) : (
+        <div className="grid sm:grid-cols-3 gap-3 mb-3">
+          <Field label="노선 (선택)">
+            <input
+              value={line}
+              onChange={(e) => setLine(e.target.value)}
+              list="abroad-line-suggestions"
+              placeholder="예: 도카이도 신칸센"
+              className="field"
+            />
+            <datalist id="abroad-line-suggestions">
+              {knownLines.map((l) => (
+                <option key={l} value={l} />
+              ))}
+            </datalist>
+          </Field>
+          <Field label="출발역">
+            <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="예: 도쿄" className="field" />
+          </Field>
+          <Field label="도착역">
+            <input value={to} onChange={(e) => setTo(e.target.value)} placeholder="예: 신오사카" className="field" />
+          </Field>
+        </div>
+      )}
       <div className="grid sm:grid-cols-3 gap-3 mb-5">
         <Field label="날짜">
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="field" />
@@ -319,6 +381,9 @@ function CountryDetail({ country, isNameTaken, onBack, onUpdate, onDelete, onAdd
   const rides = [...(country.rides || [])].sort((a, b) => ((a.date || "") < (b.date || "") ? 1 : -1));
   const knownLines = Array.from(new Set(rides.map((r) => r.line).filter(Boolean)));
 
+  const networks = networksForCountry(country.name);
+  const progress = computeAbroadProgress(networks, rides);
+
   // 노선별로 몇 구간 탔는지
   const byLine = new Map();
   rides.forEach((r) => {
@@ -375,8 +440,30 @@ function CountryDetail({ country, isNameTaken, onBack, onUpdate, onDelete, onAdd
 
       <section className="max-w-[720px] mb-12">
         <h2 className="headline text-[28px] mb-4 px-1">구간 기록 추가</h2>
-        <RideForm key={country.id} knownLines={knownLines} onAdd={onAddRide} />
+        <RideForm key={`${country.id}:${country.name}`} networks={networks} knownLines={knownLines} onAdd={onAddRide} />
       </section>
+
+      {progress.map((n) => (
+        <section key={n.id} className="max-w-[720px] mb-12">
+          <h2 className="headline text-[28px] mb-4 px-1">{n.name}</h2>
+          <div className="grouped">
+            {n.lines.map((l) => (
+              <div key={l.id} className="px-4 sm:px-5 py-3.5">
+                <div className="flex items-baseline gap-3 mb-2">
+                  <span className="flex-1 min-w-0 text-[17px] text-ink truncate">{l.name}</span>
+                  <span className="text-[13px] text-sub tabular-nums shrink-0">
+                    역 사이 {l.done}/{l.total} · {l.percent}%
+                  </span>
+                </div>
+                <div className="h-1.5 rounded-full bg-[#e8e8ed] overflow-hidden">
+                  <div className="h-full rounded-full" style={{ width: `${l.percent}%`, backgroundColor: l.color }} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="text-[12px] text-sub mt-3 px-1">같은 선로를 쓰는 노선끼리는 탄 구간이 함께 채워져요.</p>
+        </section>
+      ))}
 
       <section className="max-w-[720px] mb-14">
         <h2 className="headline text-[28px] mb-4 px-1">
