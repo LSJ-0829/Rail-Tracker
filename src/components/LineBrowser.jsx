@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { computeLineStats, hasOfficialColor, representativeColor } from "../utils/railData";
 import { Chevron } from "./Lobby";
+import BackButton from "./BackButton";
 
 export function LineSwatch({ line, size = 12 }) {
   return (
@@ -33,11 +34,14 @@ function LineRow({ line, visited, trips, onSelectLine }) {
 /**
  * 물리노선 모드: flatLines (그룹 없음)
  * 서비스 모드: groups ([{id,name,lines}]) - 지역별로 묶어서 보여줌
+ * onBack/backLabel, children(목록 아래 내용)은 해외 화면에서 쓴다
  */
-export default function LineBrowser({ title, subtitle, flatLines, groups, visited, trips, onSelectLine }) {
+export default function LineBrowser({ title, subtitle, flatLines, groups, visited, trips, onSelectLine, onBack, backLabel, children }) {
   const [query, setQuery] = useState("");
   const q = query.trim();
-  const match = (l) => l.name.includes(q) || l.stations.some((s) => s.includes(q));
+  // 영문 역 이름도 대소문자 구분 없이 찾는다
+  const has = (text) => text.toLowerCase().includes(q.toLowerCase());
+  const match = (l) => has(l.name) || l.stations.some(has);
 
   const filteredFlat = useMemo(() => {
     if (!flatLines) return null;
@@ -54,10 +58,11 @@ export default function LineBrowser({ title, subtitle, flatLines, groups, visite
 
   return (
     <main className="max-w-[720px] mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-16">
+      {onBack && <BackButton label={backLabel} onClick={onBack} />}
       <h1 className="headline text-[34px] sm:text-[48px] leading-tight mb-2">{title}</h1>
       {subtitle && <p className="text-[17px] text-sub leading-snug mb-7">{subtitle}</p>}
 
-      <div className="relative mb-8">
+      <div className={`relative mb-8 ${subtitle ? "" : "mt-6"}`}>
         <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#86868b]" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
           <circle cx="11" cy="11" r="7" />
           <path d="M20 20l-3.5-3.5" />
@@ -94,6 +99,7 @@ export default function LineBrowser({ title, subtitle, flatLines, groups, visite
       )}
 
       {empty && <p className="text-[17px] text-sub text-center py-16">일치하는 노선이 없어요.</p>}
+      {children}
     </main>
   );
 }

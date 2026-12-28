@@ -1,5 +1,23 @@
 [
   {
+    "id": "cn",
+    "name": "중국",
+    "aliases": ["China"],
+    "companies": []
+  },
+  {
+    "id": "tw",
+    "name": "대만",
+    "aliases": ["Taiwan", "타이완"],
+    "companies": []
+  },
+  {
+    "id": "jp",
+    "name": "일본",
+    "aliases": ["Japan"],
+    "companies": []
+  },
+  {
     "id": "us",
     "name": "미국",
     "aliases": ["USA", "US", "United States", "America"],
@@ -33,5 +51,11 @@
         ]
       }
     ]
+  },
+  {
+    "id": "hk",
+    "name": "홍콩",
+    "aliases": ["Hong Kong"],
+    "companies": []
   }
 ]

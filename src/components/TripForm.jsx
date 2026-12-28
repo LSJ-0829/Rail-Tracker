@@ -21,7 +21,7 @@ function Field({ label, children, className = "" }) {
  * 보여주더라도, 실제로 탄 구간은 그 서비스가 보여주는 범위를 넘어설 수 있으므로
  * 물리 선로 전체 역을 옵션으로 준다)
  */
-export default function TripForm({ stations, onAdd }) {
+export default function TripForm({ stations, onAdd, viaSuggestions = VIA_SUGGESTIONS, viaPlaceholder = "예: 무궁화호" }) {
   // 순환선(서울 2호선 등)은 배열 끝에 첫 역이 그대로 중복 등록돼 있다(예: 시청). 두 자리 모두
   // 같은 역 이름이라 드롭다운에서 골라도 구분할 수 없으므로, 목록에는 한 번만 보여준다.
   const pickerStations = Array.from(new Set(stations));
@@ -106,11 +106,11 @@ export default function TripForm({ stations, onAdd }) {
             list="via-suggestions"
             value={via}
             onChange={(e) => setVia(e.target.value)}
-            placeholder="예: 무궁화호"
+            placeholder={viaPlaceholder}
             className="field"
           />
           <datalist id="via-suggestions">
-            {VIA_SUGGESTIONS.map((v) => (
+            {viaSuggestions.map((v) => (
               <option key={v} value={v} />
             ))}
           </datalist>

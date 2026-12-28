@@ -196,7 +196,8 @@ export function deriveRiddenEdges(line, trips) {
   const edges = new Set();
   const physicalIds = getUnderlyingPhysicalIds(line);
   physicalIds.forEach((pid) => {
-    const stations = getPhysicalStations(ALL_LINES.find((l) => l.id === pid));
+    // 해외 노선은 ALL_LINES에 없으므로, 자기 자신이 곧 물리 노선이면 넘겨받은 line을 그대로 쓴다
+    const stations = getPhysicalStations(pid === line.id ? line : ALL_LINES.find((l) => l.id === pid));
     const list = trips[pid] || [];
     list.forEach((t) => {
       getTripEdgeIndices(stations, t.from, t.to).forEach((i) => {

@@ -12,7 +12,7 @@ function makeId(prefix) {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export function countryKey(name) {
+function countryKey(name) {
   return (name || "").replace(/\s+/g, "").toLowerCase();
 }
 
@@ -34,29 +34,32 @@ function migrateLegacy(raw) {
   return Array.from(byKey.values());
 }
 
+// 저장소 전체를 읽는다. visited는 나중에 생긴 필드라 없을 수 있다.
 function load() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed.countries) ? parsed.countries : [];
+      return {
+        countries: Array.isArray(parsed.countries) ? parsed.countries : [],
+        visited: new Set(Array.isArray(parsed.visited) ? parsed.visited : []),
+      };
     }
     const legacy = localStorage.getItem(LEGACY_KEY);
     if (legacy) {
-      const countries = migrateLegacy(legacy);
-      save(countries);
-      return countries;
+      const state = { countries: migrateLegacy(legacy), visited: new Set() };
+      save(state);
+      return state;
     }
-    return [];
   } catch (e) {
     console.error("해외 기록을 불러오지 못했어요", e);
-    return [];
   }
+  return { countries: [], visited: new Set() };
 }
 
-function save(countries) {
+function save({ countries, visited }) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, countries }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, countries, visited: Array.from(visited) }));
   } catch (e) {
     console.error("해외 기록 저장 실패", e);
   }
@@ -67,57 +70,56 @@ function save(countries) {
  * Country: { id, name, note, rides: Ride[], createdAt }
  * Ride: { id, company?, line, from, to, date, via, note, trip? }
  *   company: 철도 회사 이름 (이 필드가 생기기 전 기록에는 없다), trip: v1에서 옮겨 온 여행 이름
+ * visited: 방문한 역 키의 집합 (키는 abroadData.js의 stationKey 참고)
  */
 export function useAbroad() {
-  const [countries, setCountries] = useState(() => load());
+  const [state, setState] = useState(() => load());
 
   // 다른 탭에서 바뀐 내용도 따라가게 한다
   useEffect(() => {
     const onStorage = (e) => {
-      if (e.key === STORAGE_KEY) setCountries(load());
+      if (e.key === STORAGE_KEY) setState(load());
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   const update = (fn) => {
-    setCountries((prev) => {
-      const next = fn(prev);
+    setState((prev) => {
+      const next = { ...prev, ...fn(prev) };
       save(next);
       return next;
     });
   };
 
-  const findCountry = (name) => countries.find((c) => countryKey(c.name) === countryKey(name)) || null;
-
-  // 같은 이름의 나라가 이미 있으면 새로 만들지 않고 그 나라 id를 돌려준다
-  const addCountry = (name, note = "") => {
-    const existing = findCountry(name);
-    if (existing) return existing.id;
-    const id = makeId("c");
-    update((prev) => [...prev, { id, name: name.trim(), note: note.trim(), rides: [], createdAt: Date.now() }]);
-    return id;
+  // isSameCountry(name): 이미 있는 나라 기록 중 어디에 넣을지 고르는 함수. 없으면 name으로 새로 만든다.
+  const addRide = (name, isSameCountry, ride) => {
+    const rideId = makeId("r");
+    const countryId = makeId("c");
+    update(({ countries }) => {
+      const target = countries.find((c) => isSameCountry(c.name));
+      const withId = { id: rideId, ...ride };
+      if (!target) return { countries: [...countries, { id: countryId, name, note: "", rides: [withId], createdAt: Date.now() }] };
+      return { countries: countries.map((c) => (c === target ? { ...c, rides: [...(c.rides || []), withId] } : c)) };
+    });
   };
 
-  const updateCountry = (id, fields) => {
-    update((prev) => prev.map((c) => (c.id === id ? { ...c, ...fields } : c)));
+  const deleteRide = (rideId) => {
+    update(({ countries }) => ({
+      countries: countries.map((c) => ({ ...c, rides: (c.rides || []).filter((r) => r.id !== rideId) })),
+    }));
   };
 
-  const deleteCountry = (id) => {
-    update((prev) => prev.filter((c) => c.id !== id));
+  const toggleStation = (key) => {
+    update(({ visited }) => {
+      const next = new Set(visited);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return { visited: next };
+    });
   };
 
-  const addRide = (countryId, ride) => {
-    update((prev) =>
-      prev.map((c) => (c.id === countryId ? { ...c, rides: [...(c.rides || []), { id: makeId("r"), ...ride }] } : c))
-    );
-  };
+  const resetAll = () => update(() => ({ countries: [], visited: new Set() }));
 
-  const deleteRide = (countryId, rideId) => {
-    update((prev) =>
-      prev.map((c) => (c.id === countryId ? { ...c, rides: (c.rides || []).filter((r) => r.id !== rideId) } : c))
-    );
-  };
-
-  return { countries, findCountry, addCountry, updateCountry, deleteCountry, addRide, deleteRide };
+  return { countries: state.countries, visited: state.visited, addRide, deleteRide, toggleStation, resetAll };
 }

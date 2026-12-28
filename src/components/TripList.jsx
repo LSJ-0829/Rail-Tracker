@@ -34,7 +34,7 @@ export default function TripList({ physicalStations, lineTrips, onDelete }) {
               </div>
               <div className="text-[13px] text-sub mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5">
                 <span className="tabular-nums">{formatDate(t.date)}</span>
-                <span>{stationCount}개 역</span>
+                {stationCount > 0 && <span>{stationCount}개 역</span>}
                 {t.via && <span>{t.via}</span>}
                 {t._pidName && <span>{t._pidName}</span>}
               </div>
