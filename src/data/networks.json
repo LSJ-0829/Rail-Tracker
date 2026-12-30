@@ -1,31 +1,81 @@
 [
   {
     "id": "capital",
-    "name": "수도권 전철·광역철도"
-  },
-  {
-    "id": "ktx",
-    "name": "고속철도 (KTX·SRT)"
+    "name": "수도권 전철",
+    "subtitle": "1~9호선 · GTX-A · 광역전철",
+    "logo": "logos/seoul_metro.svg",
+    "accent": "#0052A4",
+    "tier": "metro"
   },
   {
     "id": "busan",
-    "name": "동남권 전철 (부산·울산·경남)"
+    "name": "동남권",
+    "subtitle": "부산 1~4호선 · 동해선 · 양산선",
+    "logo": "logos/busan_metro.png",
+    "accent": "#F06A00",
+    "tier": "metro"
   },
   {
     "id": "daegu",
-    "name": "대구권 전철"
-  },
-  {
-    "id": "gwangju",
-    "name": "광주 도시철도"
+    "name": "대경권",
+    "subtitle": "대구 1~3호선 · 대경선",
+    "logo": "logos/daegu_metro.svg",
+    "accent": "#D93F5C",
+    "tier": "metro"
   },
   {
     "id": "daejeon",
-    "name": "대전 도시철도"
+    "name": "충청권",
+    "subtitle": "대전 도시철도 1호선",
+    "logo": "logos/daejeon_metro.png",
+    "accent": "#007448",
+    "tier": "metro"
+  },
+  {
+    "id": "gwangju",
+    "name": "전남권",
+    "subtitle": "광주 도시철도 1호선",
+    "logo": "logos/gwangju_metro.png",
+    "accent": "#009088",
+    "tier": "metro"
+  },
+  {
+    "id": "ktx",
+    "name": "KTX",
+    "subtitle": "KTX · KTX-이음 · 수서발 SRT",
+    "logo": "logos/ktx.svg",
+    "accent": "#00B2E3",
+    "tier": "rail"
+  },
+  {
+    "id": "itx",
+    "name": "ITX",
+    "subtitle": "ITX-새마을 · ITX-마음 · ITX-청춘",
+    "logo": "logos/itx_mark.png",
+    "accent": "#C30E2F",
+    "tier": "rail"
+  },
+  {
+    "id": "saemaeul",
+    "name": "새마을호",
+    "subtitle": "장항선 · 목포보성선 새마을호",
+    "logo": "logos/saemaeul.svg",
+    "accent": "#C30E2F",
+    "tier": "rail"
+  },
+  {
+    "id": "mugunghwa",
+    "name": "무궁화호",
+    "subtitle": "전국 간선 · 지선 무궁화호 · 누리로",
+    "logo": "logos/mugunghwa.svg",
+    "accent": "#F55839",
+    "tier": "rail"
   },
   {
     "id": "tourist",
-    "name": "관광열차"
+    "name": "관광열차",
+    "subtitle": "V-train · A-train · S-train 등",
+    "secondary": true
   },
   {
     "id": "physical",

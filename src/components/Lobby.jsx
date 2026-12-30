@@ -25,36 +25,51 @@ export default function Lobby({ overallStats, startDate, abroadCount = 0, onEnte
   return (
     <main>
       {/* 히어로 */}
-      <section className="bg-white text-center px-5 pt-16 pb-14 sm:pt-24 sm:pb-20">
+      <section className="bg-white text-center px-5 pt-16 pb-14 sm:pt-24 sm:pb-20 border-b border-black/[0.06]">
         <p className="text-[17px] sm:text-[21px] font-semibold text-sub mb-2">국내 철도 완주 기록</p>
-        <h1 className="headline text-[44px] leading-[1.08] sm:text-[72px] sm:leading-[1.05] mb-4">
+        <h1 className="headline text-[44px] leading-[1.08] sm:text-[68px] sm:leading-[1.05] mb-4">
           전국의 선로,
           <br />
           한 구간씩.
         </h1>
         <p className="text-[19px] sm:text-[24px] leading-snug text-ink/80 mb-8">
           지금까지{" "}
-          <span className="font-semibold bg-gradient-to-r from-[#0071e3] via-[#7b2ff7] to-[#e3006d] bg-clip-text text-transparent">
-            {pctText}%
-          </span>{" "}
+          <span className="font-semibold text-link tabular-nums">{pctText}%</span>{" "}
           완주했어요.
         </p>
         <div className="flex items-center justify-center gap-3 flex-wrap">
-          <button onClick={() => onEnter("physical")} className="btn-primary">
-            구간 기록하기
+          <button onClick={() => onEnter("service")} className="btn-primary">
+            운행계통으로 기록하기
           </button>
-          <button onClick={() => onEnter("progress")} className="btn-secondary">
-            완주 현황 보기
+          <button onClick={() => onEnter("map")} className="btn-secondary">
+            전국 지도 보기
           </button>
         </div>
         {since && <p className="text-[12px] text-sub mt-8">{since}부터 기록 중</p>}
       </section>
 
       {/* 찾아보기 타일 */}
-      <section className="max-w-[980px] mx-auto px-3 sm:px-6 py-3 sm:py-6 grid sm:grid-cols-2 gap-3">
+      <section className="max-w-[980px] mx-auto px-3 sm:px-6 py-4 sm:py-6 grid sm:grid-cols-2 gap-3.5">
+        <button
+          onClick={() => onEnter("service")}
+          className="card text-center px-8 pt-12 pb-10 min-h-[320px] flex flex-col items-center transition hover:border-black/[0.14] hover:bg-[#fafafc] active:scale-[0.985]"
+        >
+          <h2 className="headline text-[32px] sm:text-[40px] leading-tight mb-2">운행계통</h2>
+          <p className="text-[17px] text-ink/80 leading-snug mb-4 max-w-xs">
+            수도권·지방 광역전철부터
+            <br />
+            KTX·ITX·새마을·무궁화까지.
+          </p>
+          <span className="text-[17px] text-link">
+            9개 운행계통 보기
+            <Chevron />
+          </span>
+          <MetroGlyph />
+        </button>
+
         <button
           onClick={() => onEnter("physical")}
-          className="card text-center px-8 pt-12 pb-10 min-h-[320px] flex flex-col items-center transition hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)]"
+          className="card text-center px-8 pt-12 pb-10 min-h-[320px] flex flex-col items-center transition hover:border-black/[0.14] hover:bg-[#fafafc] active:scale-[0.985]"
         >
           <h2 className="headline text-[32px] sm:text-[40px] leading-tight mb-2">노선</h2>
           <p className="text-[17px] text-ink/80 leading-snug mb-4 max-w-xs">
@@ -70,25 +85,8 @@ export default function Lobby({ overallStats, startDate, abroadCount = 0, onEnte
         </button>
 
         <button
-          onClick={() => onEnter("service")}
-          className="card text-center px-8 pt-12 pb-10 min-h-[320px] flex flex-col items-center transition hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)]"
-        >
-          <h2 className="headline text-[32px] sm:text-[40px] leading-tight mb-2">운행계통</h2>
-          <p className="text-[17px] text-ink/80 leading-snug mb-4 max-w-xs">
-            1호선, 2호선, 대경선처럼
-            <br />
-            도시철도·광역전철 기준.
-          </p>
-          <span className="text-[17px] text-link">
-            운행계통으로 찾기
-            <Chevron />
-          </span>
-          <MetroGlyph />
-        </button>
-
-        <button
           onClick={() => onEnter("map")}
-          className="card text-left px-7 py-7 flex items-center gap-4 transition hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)]"
+          className="card text-left px-7 py-7 flex items-center gap-4 transition hover:border-black/[0.14] hover:bg-[#fafafc] active:scale-[0.985]"
         >
           <div className="flex-1 min-w-0">
             <h2 className="headline text-[24px] sm:text-[28px] leading-tight mb-1">지도</h2>
@@ -102,7 +100,7 @@ export default function Lobby({ overallStats, startDate, abroadCount = 0, onEnte
 
         <button
           onClick={() => onEnter("abroad")}
-          className="card text-left px-7 py-7 flex items-center gap-4 transition hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)]"
+          className="card text-left px-7 py-7 flex items-center gap-4 transition hover:border-black/[0.14] hover:bg-[#fafafc] active:scale-[0.985]"
         >
           <div className="flex-1 min-w-0">
             <h2 className="headline text-[24px] sm:text-[28px] leading-tight mb-1">해외</h2>
@@ -118,17 +116,17 @@ export default function Lobby({ overallStats, startDate, abroadCount = 0, onEnte
 
         <button
           onClick={() => onEnter("progress")}
-          className="sm:col-span-2 rounded-[22px] bg-black text-white text-center px-8 pt-12 pb-14 transition hover:bg-[#111]"
+          className="sm:col-span-2 rounded-[22px] bg-black text-white text-center px-8 pt-12 pb-14 transition hover:bg-[#141416] active:scale-[0.99]"
         >
           <p className="text-[17px] font-semibold text-[#86868b] mb-2">완주 현황</p>
-          <div className="font-semibold tracking-tightest text-[64px] sm:text-[96px] leading-none mb-3">{pctText}%</div>
-          <p className="text-[15px] sm:text-[17px] text-white/80 mb-6">
+          <div className="font-semibold tracking-tightest tabular-nums text-[64px] sm:text-[96px] leading-none mb-3">{pctText}%</div>
+          <p className="text-[15px] sm:text-[17px] text-white/80 mb-6 tabular-nums">
             역 {overallStats.visitedCount.toLocaleString()} / {overallStats.totalStations.toLocaleString()} 방문 · 구간{" "}
             {overallStats.riddenSeg.toLocaleString()} / {overallStats.totalSeg.toLocaleString()} 완주
           </p>
           <div className="max-w-md mx-auto h-1.5 rounded-full bg-white/15 overflow-hidden mb-6">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#2997ff] to-[#a259ff]"
+              className="h-full rounded-full bg-[#2997ff] transition-all duration-300"
               style={{ width: `${Math.min(100, pct)}%` }}
             />
           </div>

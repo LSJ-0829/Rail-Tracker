@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 44" fill="none" width="120" height="44">
+  <!-- Stylized 5-petal Rose of Sharon (Mugunghwa) emblem -->
+  <g transform="translate(22, 22)">
+    <g fill="#F55839">
+      <ellipse cx="0" cy="-9" rx="4.4" ry="7.2" transform="rotate(0)"/>
+      <ellipse cx="0" cy="-9" rx="4.4" ry="7.2" transform="rotate(72)"/>
+      <ellipse cx="0" cy="-9" rx="4.4" ry="7.2" transform="rotate(144)"/>
+      <ellipse cx="0" cy="-9" rx="4.4" ry="7.2" transform="rotate(216)"/>
+      <ellipse cx="0" cy="-9" rx="4.4" ry="7.2" transform="rotate(288)"/>
+    </g>
+    <circle cx="0" cy="0" r="4.2" fill="#C30E2F"/>
+    <circle cx="0" cy="0" r="1.8" fill="#FFD166"/>
+  </g>
+  <text x="76" y="29" text-anchor="middle" fill="#D94426" font-family="'Apple SD Gothic Neo','Pretendard','Noto Sans KR',sans-serif" font-weight="800" font-size="19.5" letter-spacing="-0.8">무궁화호</text>
+</svg>

@@ -327,15 +327,28 @@ export default function RideMap({ trips, onSelectLine }) {
         <div ref={containerRef} className="h-[62vh] min-h-[360px] w-full" />
       </div>
 
-      <div className="flex gap-x-5 gap-y-2 text-[12px] text-sub flex-wrap px-1 mt-3 mb-10">
+      <div className="flex gap-x-4 gap-y-2 text-[12px] text-sub flex-wrap items-center px-1 mt-3.5 mb-10">
         <span className="flex items-center gap-1.5">
-          <span className="inline-block w-4 h-1 rounded bg-[#0052A4]" /> 탄 구간 (운행계통 색, 운행계통이 없는 국철 구간은{" "}
-          <span className="inline-block w-3 h-1 rounded align-middle" style={{ backgroundColor: NO_COLOR_RIDDEN }} />)
+          <span className="inline-block w-4 h-1 rounded-full bg-[#0052A4]" /> 1호선·도시철도 (각 노선색)
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-block w-4 h-1 rounded" style={{ backgroundColor: UNRIDDEN_COLOR }} /> 안 탄 구간
+          <span className="inline-block w-4 h-1 rounded-full bg-[#00B2E3]" /> KTX
         </span>
-        <span>선을 누르면 노선 이름과 완주 구간이 나와요. 선로 모양은 OpenStreetMap 선로를 따라 그렸고, 선로를 못 찾은 일부 구간만 직선이에요.</span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block w-4 h-1 rounded-full bg-[#5A2149]" /> 수서발 SRT
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block w-4 h-1 rounded-full bg-[#C30E2F]" /> ITX·새마을호
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block w-4 h-1 rounded-full bg-[#F55839]" /> 무궁화호
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block w-4 h-1 rounded-full" style={{ backgroundColor: UNRIDDEN_COLOR }} /> 안 탄 구간
+        </span>
+        <span className="w-full text-[#86868b]">
+          선을 누르면 노선 이름과 완주 구간이 나와요. 선로 모양은 OpenStreetMap 실제 선로를 따라 그렸어요.
+        </span>
       </div>
 
       {summary.ridden.length > 0 && (

@@ -14,20 +14,24 @@ const LINKS = [
  */
 export default function NavBar({ current, onNavigate }) {
   return (
-    <nav className="sticky top-0 z-30 bg-[rgba(251,251,253,0.8)] backdrop-blur-xl backdrop-saturate-150 border-b border-black/[0.06]">
+    <nav className="sticky top-0 z-30 bg-[rgba(251,251,253,0.82)] backdrop-blur-[20px] backdrop-saturate-[180%] border-b border-black/[0.08]">
       <div className="max-w-[980px] mx-auto px-4 sm:px-6 h-12 flex items-center justify-between gap-3">
         <button
           onClick={() => onNavigate("lobby")}
-          className="text-[15px] font-semibold tracking-tight text-ink/90 hover:text-ink shrink-0"
+          className="text-[15px] font-semibold tracking-tight text-ink hover:opacity-75 transition shrink-0"
         >
           철도완주
         </button>
-        <div className="flex items-center gap-3.5 sm:gap-8 text-[12px] sm:text-[13px]">
+        <div className="flex items-center gap-1.5 sm:gap-3 text-[12px] sm:text-[13px]">
           {LINKS.map((l) => (
             <button
               key={l.view}
               onClick={() => onNavigate(l.view)}
-              className={`transition ${current === l.view ? "text-ink font-medium" : "text-ink/70 hover:text-ink"}`}
+              className={`px-2.5 py-1 rounded-full transition ${
+                current === l.view
+                  ? "bg-ink text-white font-medium"
+                  : "text-ink/75 hover:text-ink hover:bg-black/[0.05]"
+              }`}
             >
               {l.label}
             </button>
@@ -39,7 +43,7 @@ export default function NavBar({ current, onNavigate }) {
             }}
             aria-label="잠그기"
             title="잠그기"
-            className="text-ink/60 hover:text-ink transition"
+            className="ml-1 p-1.5 rounded-full text-ink/60 hover:text-ink hover:bg-black/[0.05] transition"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="4" y="11" width="16" height="10" rx="2.5" />
