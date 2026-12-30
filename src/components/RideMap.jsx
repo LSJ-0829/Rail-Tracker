@@ -108,10 +108,29 @@ function buildRuns(stations, coords, shapes, ridden, segColors) {
   return runs;
 }
 
+function clamp(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+// 축소했을 때 노선이 두껍게 뭉개져 겹치지 않도록 줌 레벨에 따라 선 굵기와 투명도를 조절한다.
+function zoomStyles(zoom) {
+  const t = clamp((zoom - 6.5) / 7, 0, 1);
+  return {
+    unridden: { weight: lerp(0.85, 2.1, t), opacity: lerp(0.55, 0.85, t) },
+    halo: { weight: lerp(2.5, 7.4, t), opacity: lerp(0.85, 0.92, t) },
+    ridden: { weight: lerp(1.7, 4.6, t), opacity: 1 },
+  };
+}
+
 export default function RideMap({ trips, onSelectLine }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const layerRef = useRef(null);
+  const styledLayersRef = useRef([]);
   const [showAll, setShowAll] = useState(true);
   // 팝업 버튼이 늘 최신 함수를 부르도록 ref로 들고 있는다(함수가 바뀔 때마다 선을 다시 그리지 않게)
   const selectRef = useRef(onSelectLine);
@@ -161,21 +180,33 @@ export default function RideMap({ trips, onSelectLine }) {
       className: "rt-map-tile",
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자',
     }).addTo(map);
+    const applyZoomStyles = () => {
+      const styles = zoomStyles(map.getZoom());
+      styledLayersRef.current.forEach(({ layer: poly, kind }) => {
+        poly.setStyle(styles[kind]);
+      });
+    };
+    map.on("zoomend", applyZoomStyles);
     mapRef.current = map;
     layerRef.current = L.layerGroup().addTo(map);
     return () => {
+      map.off("zoomend", applyZoomStyles);
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
+      styledLayersRef.current = [];
     };
   }, []);
 
   // 기록이나 보기 옵션이 바뀌면 선만 다시 그린다
   useEffect(() => {
     const layer = layerRef.current;
-    if (!layer) return;
+    const map = mapRef.current;
+    if (!layer || !map) return;
     layer.clearLayers();
-    const renderer = L.canvas({ padding: 0.5, tolerance: 6 });
+    const styled = [];
+    const styles = zoomStyles(map.getZoom());
+    const renderer = L.canvas({ padding: 0.5, tolerance: 8 });
 
     const popupFor = (info) => {
       const el = document.createElement("div");
@@ -198,28 +229,64 @@ export default function RideMap({ trips, onSelectLine }) {
       return el;
     };
 
-    // 안 탄 구간을 먼저 깔고 탄 구간을 위에 그린다
+    // 1) 안 탄 구간을 맨 아래에 깐다
     if (showAll) {
       lineInfo.forEach((info) => {
         info.runs
           .filter((r) => !r.ridden)
           .forEach((r) => {
-            L.polyline(r.points, { color: UNRIDDEN_COLOR, weight: 2, opacity: 0.85, renderer })
+            const poly = L.polyline(r.points, {
+              color: UNRIDDEN_COLOR,
+              ...styles.unridden,
+              lineCap: "round",
+              lineJoin: "round",
+              renderer,
+            })
               .bindPopup(() => popupFor(info))
               .addTo(layer);
+            styled.push({ layer: poly, kind: "unridden" });
           });
       });
     }
+
+    // 2) 탄 구간의 흰 테두리를 전부 먼저 깔고, 3) 색 선을 한꺼번에 위에 올린다.
+    // 이렇게 나눠야 같은 운행계통으로 이어지는 인접 물리 노선 경계에서 뒤 노선의 흰 테두리가
+    // 앞 노선의 색 선을 잘라먹어 끊겨 보이는 현상이 사라진다.
+    const riddenRuns = [];
     lineInfo.forEach((info) => {
       info.runs
         .filter((r) => r.ridden)
         .forEach((r) => {
-          L.polyline(r.points, { color: "#ffffff", weight: 8, opacity: 0.9, renderer, interactive: false }).addTo(layer);
-          L.polyline(r.points, { color: r.color, weight: 5, opacity: 1, renderer })
-            .bindPopup(() => popupFor(info))
-            .addTo(layer);
+          riddenRuns.push({ info, run: r });
         });
     });
+
+    riddenRuns.forEach(({ run }) => {
+      const halo = L.polyline(run.points, {
+        color: "#ffffff",
+        ...styles.halo,
+        lineCap: "round",
+        lineJoin: "round",
+        renderer,
+        interactive: false,
+      }).addTo(layer);
+      styled.push({ layer: halo, kind: "halo" });
+    });
+
+    riddenRuns.forEach(({ info, run }) => {
+      const poly = L.polyline(run.points, {
+        color: run.color,
+        ...styles.ridden,
+        lineCap: "round",
+        lineJoin: "round",
+        renderer,
+      })
+        .bindPopup(() => popupFor(info))
+        .addTo(layer);
+      styled.push({ layer: poly, kind: "ridden" });
+    });
+
+    styledLayersRef.current = styled;
   }, [lineInfo, showAll]);
 
   const fitRidden = () => {
