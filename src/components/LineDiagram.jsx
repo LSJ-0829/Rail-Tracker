@@ -1,12 +1,72 @@
 import { displayStationName, getSegmentColors, isEdgeRidden } from "../utils/railData";
 
+// 한글/한자/가나는 1.0배, 영문/숫자/기호는 0.6배 폭으로 대략의 글자 폭(px)을 계산한다.
+function estimateTextWidth(text, fontSize) {
+  let units = 0;
+  for (const ch of text) {
+    units += /[\u1100-\uFFFF]/.test(ch) ? 1.0 : 0.58;
+  }
+  return units * fontSize;
+}
+
+// "한국어 (원문)" 병기 역명은 두 줄로 나눠 가로 길이를 줄인다.
+function splitBilingualLabel(label) {
+  const m = label.match(/^(.+?)\s*\(([^)]+)\)$/);
+  if (!m) return [label];
+  return [m[1].trim(), m[2].trim()];
+}
+
 export default function LineDiagram({ line, visited, riddenEdges, onToggleStation, stationStyles, transferInfo }) {
   const stations = line.stations || [];
   const styles = stationStyles || stations.map(() => ({ color: "#111827", colored: false }));
-  const stepX = 92;
-  const width = Math.max(600, stations.length * stepX + 80);
-  const height = 190;
-  const cy = 100;
+  const labels = stations.map((s) => splitBilingualLabel(displayStationName(s)));
+
+  const hasBilingual = labels.some((parts) => parts.length > 1);
+  const maxTextWidth = Math.max(
+    60,
+    ...labels.map((parts) =>
+      Math.max(
+        estimateTextWidth(parts[0], 12),
+        parts[1] ? estimateTextWidth(parts[1], 10.5) : 0
+      )
+    )
+  );
+
+  const angleDeg = 38;
+  const rad = (angleDeg * Math.PI) / 180;
+  const sinA = Math.sin(rad);
+  const cosA = Math.cos(rad);
+
+  // 각 역의 마커 + 환승 링 바깥 반지름을 미리 계산해, 환승 링이 많은 역(도쿄·신주쿠·애드미럴티 등)에서도
+  // 역명 라벨이 링에 바짝 붙지 않도록 여유 간격을 둔다.
+  const stationMeta = stations.map((st, i) => {
+    const isVisited = visited.has(st);
+    const size = isVisited ? 11 : 8;
+    const { color, colored } = styles[i] || { color: "#111827", colored: false };
+    const stTransfers = (transferInfo && transferInfo[st]) || { urban: [], hasPassenger: false, passengerLines: [] };
+    const urbanTransfers = stTransfers.urban || [];
+    const hasPassenger = Boolean(stTransfers.hasPassenger);
+    // 역 마커 색은 이미 이 역을 지나는 도시철도 노선 중 하나의 색을 쓰고 있으므로(자체 공식
+    // 색이 있는 서울교통공사 N호선 물리 노선이거나, 공식 색이 없어 첫 매칭 노선 색을 빌려온 경우),
+    // 그 노선을 또 링으로 그리면 안쪽 마커와 바깥 링에 같은 색이 겹쳐 보인다. 배열에서의 위치와
+    // 무관하게 마커와 색이 같은 항목은 전부 링에서 제외하고, 진짜 다른 노선만 링으로 보여준다.
+    const ringTransfers = urbanTransfers.filter((t) => t.color !== color);
+    const outerRadius = ringTransfers.length > 0
+      ? size + 4 + (ringTransfers.length - 1) * 3.5 + 2
+      : size + 2;
+    return { isVisited, size, color, colored, stTransfers, urbanTransfers, hasPassenger, ringTransfers, outerRadius };
+  });
+
+  const maxOuterRadius = Math.max(12, ...stationMeta.map((m) => m.outerRadius));
+  const stepX = hasBilingual ? 96 : 84;
+  const padLeft = Math.max(48, Math.ceil(maxOuterRadius) + 18);
+  const padRight = Math.ceil(maxTextWidth * cosA) + 48;
+  const labelBlockHeight = hasBilingual ? 32 : 18;
+  const verticalReach = Math.ceil(maxTextWidth * sinA) + labelBlockHeight + maxOuterRadius + 16;
+  const halfHeight = Math.max(95, verticalReach);
+  const height = halfHeight * 2;
+  const cy = halfHeight;
+  const width = Math.max(600, padLeft + Math.max(0, stations.length - 1) * stepX + padRight);
 
   // 구간(두 역 사이) 색: 노선 공식 색, 없으면 그 선로를 실제로 다니는 운행계통 중 두 역에 연달아 서는
   // 운행계통의 색(getSegmentColors 참고), 그것도 없으면 검정.
@@ -16,10 +76,11 @@ export default function LineDiagram({ line, visited, riddenEdges, onToggleStatio
   return (
     <div className="overflow-x-auto rounded-[22px] bg-white [scrollbar-width:thin]">
       <svg width={width} height={height} style={{ minWidth: width }}>
+        {/* 1. 노선 선로 및 단방향 화살표 */}
         {stations.map((st, i) => {
           if (i === stations.length - 1) return null;
-          const x1 = 60 + i * stepX;
-          const x2 = 60 + (i + 1) * stepX;
+          const x1 = padLeft + i * stepX;
+          const x2 = padLeft + (i + 1) * stepX;
           const midX = (x1 + x2) / 2;
           const oneWay = Boolean(line.oneWay);
           const isRidden = isEdgeRidden(riddenEdges, st, stations[i + 1], oneWay);
@@ -44,24 +105,14 @@ export default function LineDiagram({ line, visited, riddenEdges, onToggleStatio
             </g>
           );
         })}
+
+        {/* 2. 역 마커 및 환승 링 */}
         {stations.map((st, i) => {
-          const x = 60 + i * stepX;
-          const isVisited = visited.has(st);
-          const labelUp = i % 2 === 0;
-          const size = isVisited ? 11 : 8;
-          const { color, colored } = styles[i] || { color: "#111827", colored: false };
-          const stTransfers = (transferInfo && transferInfo[st]) || { urban: [], hasPassenger: false, passengerLines: [] };
-          const urbanTransfers = stTransfers.urban || [];
-          const hasPassenger = Boolean(stTransfers.hasPassenger);
-          // 역 마커 색은 이미 이 역을 지나는 도시철도 노선 중 하나의 색을 쓰고 있으므로(자체 공식
-          // 색이 있는 서울교통공사 N호선 물리 노선이거나, 공식 색이 없어 첫 매칭 노선 색을 빌려온 경우),
-          // 그 노선을 또 링으로 그리면 안쪽 마커와 바깥 링에 같은 색이 겹쳐 보인다. 배열에서의 위치와
-          // 무관하게 마커와 색이 같은 항목은 전부 링에서 제외하고, 진짜 다른 노선만 링으로 보여준다.
-          const ringTransfers = urbanTransfers.filter((t) => t.color !== color);
+          const x = padLeft + i * stepX;
+          const { isVisited, size, color, colored, stTransfers, urbanTransfers, hasPassenger, ringTransfers } = stationMeta[i];
 
           return (
-            <g key={st + i} style={{ cursor: "pointer" }} onClick={() => onToggleStation(st)}>
-              {/* Concentric transfer rings colored with transfer lines' official colors */}
+            <g key={`marker-${st}-${i}`} style={{ cursor: "pointer" }} onClick={() => onToggleStation(st)}>
               {ringTransfers.map((trItem, trIdx) => {
                 const ringRadius = size + 4 + trIdx * 3.5;
                 return (
@@ -98,7 +149,6 @@ export default function LineDiagram({ line, visited, riddenEdges, onToggleStatio
                 />
               )}
 
-              {/* Intercity Passenger Train Indicator (KTX, SRT, ITX, 무궁화 등) */}
               {hasPassenger && (
                 <rect
                   x={x + size - 2}
@@ -117,17 +167,55 @@ export default function LineDiagram({ line, visited, riddenEdges, onToggleStatio
                   {`${displayStationName(st)}${urbanTransfers.length > 0 ? ` (전철 환승: ${urbanTransfers.map((t) => t.name).join(", ")})` : ""}${hasPassenger ? ` (여객열차: ${stTransfers.passengerLines.join(", ")})` : ""}`}
                 </title>
               )}
+            </g>
+          );
+        })}
 
+        {/* 3. 역명 라벨: 선로·마커 위에 흰색 테두리(paintOrder="stroke")로 그려 겹쳐도 선명하게 보이도록 함 */}
+        {stations.map((st, i) => {
+          const x = padLeft + i * stepX;
+          const { isVisited, outerRadius } = stationMeta[i];
+          const labelUp = i % 2 === 0;
+          const parts = labels[i];
+          const isTwoLine = parts.length > 1;
+          const clearance = Math.max(18, outerRadius + 8);
+          // 위쪽 라벨은 오른쪽 위로(-38°), 아래쪽 라벨은 오른쪽 아래로(+38°) 뻗어 선로와 이웃 라벨을 피한다.
+          const anchorY = labelUp ? cy - clearance - (isTwoLine ? 10 : 0) : cy + clearance + 10;
+          const rot = labelUp ? -angleDeg : angleDeg;
+
+          return (
+            <g
+              key={`label-${st}-${i}`}
+              style={{ cursor: "pointer" }}
+              onClick={() => onToggleStation(st)}
+              transform={`translate(${x}, ${anchorY}) rotate(${rot})`}
+            >
               <text
-                x={x}
-                y={labelUp ? cy - 22 : cy + 34}
-                textAnchor="middle"
+                x={0}
+                y={0}
+                textAnchor="start"
                 fontSize="12"
                 fontWeight={isVisited ? 700 : 500}
-                fill={isVisited ? "#1a1a1a" : "#8a8a8a"}
-                transform={`rotate(-35 ${x} ${labelUp ? cy - 22 : cy + 34})`}
+                fill={isVisited ? "#1a1a1a" : "#6e6e73"}
+                stroke="#FFFFFF"
+                strokeWidth={4}
+                strokeLinejoin="round"
+                paintOrder="stroke"
               >
-                {displayStationName(st)}
+                <tspan x={0} dy={0}>
+                  {parts[0]}
+                </tspan>
+                {isTwoLine && (
+                  <tspan
+                    x={0}
+                    dy={13}
+                    fontSize="10.5"
+                    fontWeight={isVisited ? 600 : 400}
+                    fill={isVisited ? "#48484a" : "#8e8e93"}
+                  >
+                    {parts[1]}
+                  </tspan>
+                )}
               </text>
             </g>
           );
