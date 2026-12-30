@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { displayStationName, getTripStationCount } from "../utils/railData";
+import { displayStationName, getTripStationCount, isCircularStations } from "../utils/railData";
 
 function formatDate(d) {
   if (!d) return "";
@@ -8,7 +8,7 @@ function formatDate(d) {
   return `${y}. ${m}. ${day}.`;
 }
 
-export default function TripList({ physicalStations, lineTrips, onDelete }) {
+export default function TripList({ physicalStations, lineTrips, onDelete, oneWay = false }) {
   const [confirmId, setConfirmId] = useState(null);
   const sorted = [...(lineTrips || [])].sort((a, b) => (a.date < b.date ? 1 : -1));
 
@@ -22,7 +22,9 @@ export default function TripList({ physicalStations, lineTrips, onDelete }) {
         // 기록이 지금 보고 있는 노선과 다른 물리 노선(_pid)에 속할 수 있으므로(선로 공유),
         // 그 기록 고유의 역 목록(_pidStations)이 있으면 그걸 우선 쓴다.
         const stationList = t._pidStations || physicalStations;
-        const stationCount = getTripStationCount(stationList, t.from, t.to);
+        const tripOneWay = Boolean(t._pidOneWay ?? oneWay);
+        const isFullLoop = t.from === t.to && isCircularStations(stationList);
+        const stationCount = getTripStationCount(stationList, t.from, t.to, tripOneWay);
         const confirming = confirmId === t.id;
         return (
           <div key={t.id} className="px-4 sm:px-5 py-3.5 flex items-start gap-3">
@@ -34,7 +36,7 @@ export default function TripList({ physicalStations, lineTrips, onDelete }) {
               </div>
               <div className="text-[13px] text-sub mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5">
                 <span className="tabular-nums">{formatDate(t.date)}</span>
-                {stationCount > 0 && <span>{stationCount}개 역</span>}
+                {isFullLoop ? <span>한 바퀴 순환</span> : stationCount > 0 && <span>{stationCount}개 역</span>}
                 {t.via && <span>{t.via}</span>}
                 {t._pidName && <span>{t._pidName}</span>}
               </div>

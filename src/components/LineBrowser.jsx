@@ -23,7 +23,7 @@ function LineRow({ line, visited, trips, onSelectLine }) {
       <LineSwatch line={line} />
       <span className="flex-1 min-w-0">
         <span className="block text-[17px] text-ink truncate">{line.name}</span>
-        <span className="block text-[13px] text-sub truncate">{line.stations.length}개 역</span>
+        <span className="block text-[13px] text-sub truncate">{st.totalStations}개 역</span>
       </span>
       <span className={`text-[17px] tabular-nums shrink-0 ${pct > 0 ? "text-ink font-medium" : "text-sub"}`}>{pct}%</span>
       <Chevron className="text-[#c7c7cc] ml-0.5" />

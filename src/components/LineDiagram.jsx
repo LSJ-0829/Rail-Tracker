@@ -20,18 +20,28 @@ export default function LineDiagram({ line, visited, riddenEdges, onToggleStatio
           if (i === stations.length - 1) return null;
           const x1 = 60 + i * stepX;
           const x2 = 60 + (i + 1) * stepX;
-          const isRidden = isEdgeRidden(riddenEdges, st, stations[i + 1]);
+          const midX = (x1 + x2) / 2;
+          const oneWay = Boolean(line.oneWay);
+          const isRidden = isEdgeRidden(riddenEdges, st, stations[i + 1], oneWay);
+          const strokeColor = isRidden ? segmentColor(i) : "#D9D9D9";
           return (
-            <line
-              key={`${line.id}-seg-${i}`}
-              x1={x1}
-              y1={cy}
-              x2={x2}
-              y2={cy}
-              stroke={isRidden ? segmentColor(i) : "#D9D9D9"}
-              strokeWidth={isRidden ? 6 : 4}
-              strokeDasharray={isRidden ? "0" : "2 6"}
-            />
+            <g key={`${line.id}-seg-${i}`}>
+              <line
+                x1={x1}
+                y1={cy}
+                x2={x2}
+                y2={cy}
+                stroke={strokeColor}
+                strokeWidth={isRidden ? 6 : 4}
+                strokeDasharray={isRidden ? "0" : "2 6"}
+              />
+              {oneWay && (
+                <polygon
+                  points={`${midX - 4},${cy - 5} ${midX + 5},${cy} ${midX - 4},${cy + 5}`}
+                  fill={isRidden ? segmentColor(i) : "#B0B0B5"}
+                />
+              )}
+            </g>
           );
         })}
         {stations.map((st, i) => {
