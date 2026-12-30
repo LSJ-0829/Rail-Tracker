@@ -94,7 +94,7 @@ export default function App() {
     page = (
       <LineBrowser
         title="노선"
-        subtitle="실제 선로 기준 전체 구간이에요. KTX·무궁화호 등 여객열차로 탄 구간은 여기서 기록하세요."
+        subtitle="실제 선로 기준 전체 구간이에요. 일반열차(ITX·무궁화호 등)나 개별 연결선 구간은 여기서도 기록할 수 있어요."
         flatLines={physicalLineList}
         visited={visited}
         trips={trips}
@@ -105,7 +105,7 @@ export default function App() {
     page = (
       <LineBrowser
         title="운행계통"
-        subtitle="1호선, 2호선, 대경선처럼 도시철도·광역전철 운행계통 기준이에요. 여객열차는 노선에서 기록해요."
+        subtitle="1호선·2호선·KTX·SRT처럼 도시철도·광역전철·고속철도 운행계통 기준이에요. 노선 간 연결선도 자동으로 함께 기록돼요."
         groups={SERVICE_NETWORKS}
         visited={visited}
         trips={trips}

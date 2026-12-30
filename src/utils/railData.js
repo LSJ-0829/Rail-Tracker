@@ -19,6 +19,8 @@ export const ALL_STATION_NAMES = Array.from(
 
 const PASSENGER_PHYSICAL_LINE_IDS = new Set([
   'gyeongbu-gosok-full', 'honam-gosok-full', 'suseo-pyeongtaek-gosok-full',
+  'pyeongtaek-gosok-link-full', 'geoncheon-link-full', 'daejeon-north-link-full', 'gangneung-triangle-full',
+  'gyeonggang-gangneung-full',
   'gyeongbu-full', 'honam-full', 'jeolla-full', 'gyeongjeon-full', 'jungang-full',
   'donghae-full', 'janghang-full', 'chungbuk-full', 'yeongdong-full', 'taebaek-full',
   'jeongseon-full', 'gyeongbuk-full', 'jungbunaeryuk-full', 'gwangju-seon-full',
@@ -146,7 +148,16 @@ export function getUnderlyingPhysicalIds(line) {
   if (line.kind === 'physical') return [line.id];
   if (line.physicalLineId) return [line.physicalLineId];
   if (line.physicalSegments && Array.isArray(line.physicalSegments)) {
-    return Array.from(new Set(line.physicalSegments.map((s) => s.physicalLineId)));
+    const ids = [];
+    line.physicalSegments.forEach((s) => {
+      if (s.physicalLineId) ids.push(s.physicalLineId);
+      if (Array.isArray(s.parts)) {
+        s.parts.forEach((p) => {
+          if (p.physicalLineId) ids.push(p.physicalLineId);
+        });
+      }
+    });
+    return Array.from(new Set(ids));
   }
   // 용인 에버라인·인천 1/2호선·의정부경전철처럼 공유 선로가 없어 별도의 물리 노선 항목이 없는
   // 단독 운행계통은 자기 자신의 id를 물리 id로 취급한다. (빈 배열을 반환하면 splitTripBySegments가
@@ -237,21 +248,53 @@ function getTripEdgeIndices(stations, from, to, oneWay = false) {
 // 독립적으로 구간화하고 그 이름 쌍만 모으므로("A~B 탔음", "C~D 탔음"인데 B와 C가 우연히 인접역이라고
 // B~C 구간까지 탄 것으로 잘못 잡히는 일이 없다), 여러 물리 노선에 걸친 복합 서비스도 각 물리 노선
 // 자체의 역 순서(순환·단방향 여부 포함) 기준으로 올바르게 해석된다.
+// 또한 KTX·관광열차처럼 중간 물리 역을 무정차 통과하거나 비정차 분기점(예: 영등포→금천구청→광명)을
+// 거치는 운행계통은 인접 정차역 사이를 구성하는 모든 물리 구간이 완주됐을 때 해당 구간을 탄 것으로 본다.
 export function deriveRiddenEdges(line, trips) {
   const edges = new Set();
   const physicalIds = getUnderlyingPhysicalIds(line);
+  const physMetaById = new Map();
+
   physicalIds.forEach((pid) => {
     // 해외 노선은 ALL_LINES에 없으므로, 자기 자신이 곧 물리 노선이면 넘겨받은 line을 그대로 쓴다
     const targetLine = pid === line.id ? line : ALL_LINES.find((l) => l.id === pid);
     const stations = getPhysicalStations(targetLine);
     const oneWay = Boolean(targetLine?.oneWay);
+    const pidEdges = new Set();
     const list = trips[pid] || [];
     list.forEach((t) => {
       getTripEdgeIndices(stations, t.from, t.to, oneWay).forEach((i) => {
-        edges.add(edgeKey(stations[i], stations[i + 1], oneWay));
+        const key = edgeKey(stations[i], stations[i + 1], oneWay);
+        edges.add(key);
+        pidEdges.add(key);
       });
     });
+    physMetaById.set(pid, { stations, oneWay, pidEdges });
   });
+
+  if (line && line.kind === 'urban' && (line.physicalLineId || (line.physicalSegments && line.physicalSegments.length))) {
+    const stations = line.stations || [];
+    const oneWay = Boolean(line.oneWay);
+    for (let i = 0; i < stations.length - 1; i++) {
+      const a = stations[i];
+      const b = stations[i + 1];
+      const key = edgeKey(a, b, oneWay);
+      if (edges.has(key)) continue;
+      const parts = splitTripBySegments(line, a, b);
+      if (!parts.length) continue;
+      const allCovered = parts.every((p) => {
+        const meta = physMetaById.get(p.physicalLineId);
+        if (!meta) return false;
+        const idxs = getTripEdgeIndices(meta.stations, p.from, p.to, meta.oneWay);
+        if (!idxs.length) return false;
+        return idxs.every((idx) =>
+          meta.pidEdges.has(edgeKey(meta.stations[idx], meta.stations[idx + 1], meta.oneWay))
+        );
+      });
+      if (allCovered) edges.add(key);
+    }
+  }
+
   return edges;
 }
 
@@ -336,6 +379,10 @@ ALL_LINES.forEach((l) => {
     servicesByPhysical.get(pid).push(l);
   });
 });
+// 도시철도·광역전철이 고속철도(KTX·SRT)보다 먼저 매칭되도록 정렬해 기존 전철 상징색을 유지한다
+servicesByPhysical.forEach((list) => {
+  list.sort((a, b) => (a.networkId === 'ktx' ? 1 : 0) - (b.networkId === 'ktx' ? 1 : 0));
+});
 
 function stopsConsecutively(stations, a, b) {
   for (let i = 0; i < stations.length - 1; i++) {
@@ -406,7 +453,8 @@ export function getTransferInfo(currentLine) {
   // (예: 수인선(남부) 물리 노선에서 수원역을 볼 때 "수인·분당선"이 family가 같다는 이유로 사라지던 버그)
   const currentFamily = currentLine.kind === 'urban' ? getLineFamily(currentLine) : '';
   const transferMap = {};
-  const urbanLines = ALL_LINES.filter((l) => l.kind === 'urban');
+  // 고속철도(KTX·SRT)는 전철 환승 배지가 아니라 여객열차 다이아몬드로 표시되므로 urban 환승 목록에서 제외한다
+  const urbanLines = ALL_LINES.filter((l) => l.kind === 'urban' && l.networkId !== 'ktx');
 
   currentLine.stations.forEach((st, stIdx) => {
     const connectedUrban = [];
@@ -492,22 +540,21 @@ export function getTransferInfo(currentLine) {
     });
 
     // 여객열차 정차 표시는 "운행계통으로 찾기"(도시철도 kind: 'urban')에서만 보여준다.
-    // "노선으로 찾기"(kind: 'physical', 경부선 등 물리 노선 그 자체)에서는 그 노선이 곧
-    // 여객열차가 다니는 선로라 표시 의미가 없으므로 아예 계산하지 않는다.
-    // 지역 필터를 여객열차 표시에도 똑같이 적용한다. (동명이역 자체는 이제 데이터에서
-    // "판교(서천)"처럼 구분 표기해 이름이 겹치지 않으므로, 여기서는 지역만 확인하면 된다.)
+    // "노선으로 찾기"(kind: 'physical', 경부선 등 물리 노선 그 자체)와 고속철도(KTX·SRT)는
+    // 그 자체가 여객열차이므로 중복 표시하지 않는다.
     const currentStRegions = getStationRegions(currentLine, stIdx);
-    const passengerEntries = currentLine.kind === 'physical'
-      ? []
-      : (PASSENGER_STATION_ENTRIES[st] || []).filter((p) => {
-          if (p.lineId === currentLine.id) return true;
-          const otherLine = ALL_LINES.find((x) => x.id === p.lineId);
-          const otherRegions = getStationRegions(otherLine, p.stationIdx);
-          if (currentStRegions.length > 0 && otherRegions.length > 0 && !currentStRegions.some((r) => otherRegions.includes(r))) {
-            return false;
-          }
-          return true;
-        });
+    const passengerEntries =
+      currentLine.kind === 'physical' || currentLine.networkId === 'ktx'
+        ? []
+        : (PASSENGER_STATION_ENTRIES[st] || []).filter((p) => {
+            if (p.lineId === currentLine.id) return true;
+            const otherLine = ALL_LINES.find((x) => x.id === p.lineId);
+            const otherRegions = getStationRegions(otherLine, p.stationIdx);
+            if (currentStRegions.length > 0 && otherRegions.length > 0 && !currentStRegions.some((r) => otherRegions.includes(r))) {
+              return false;
+            }
+            return true;
+          });
     const hasPassenger = passengerEntries.length > 0;
     const passengerLines = hasPassenger
       ? Array.from(new Set(passengerEntries.map((p) => p.lineName))).sort()
@@ -554,6 +601,7 @@ function getStationRegions(line, stationIdx) {
     }
     return line.regions || [];
   }
+  if (line.networkId === 'ktx' || line.networkId === 'tourist') return [];
   return line.networkId ? [line.networkId] : [];
 }
 
@@ -597,7 +645,7 @@ function simplifyLineName(name, currentLineId, targetLineId, isBranchJunction) {
 
 export function splitTripBySegments(line, from, to) {
   const underlyingIds = getUnderlyingPhysicalIds(line);
-  if (underlyingIds.length <= 1) {
+  if (underlyingIds.length <= 1 && !(line?.physicalSegments && line.physicalSegments.some((s) => s.parts))) {
     return [{ physicalLineId: underlyingIds[0] || line.id, from, to }];
   }
 
@@ -616,12 +664,14 @@ export function splitTripBySegments(line, from, to) {
   const highIdx = Math.max(idxFrom, idxTo);
 
   // physicalSegments의 upTo 역을 기준으로 각 물리 노선이 담당하는 역 인덱스 범위를 계산.
-  // 경계역은 앞 구간의 끝이자 다음 구간의 시작으로 공유된다 (예: 4호선 당고개 = 진접선 끝 = 서울4호선 시작)
+  // 경계역은 앞 구간의 끝이자 다음 구간의 시작으로 공유된다 (예: 4호선 불암산 = 진접선 끝 = 서울4호선 시작).
+  // KTX처럼 무정차 분기점(예: 영등포→금천구청→광명)을 거치는 구간은 parts 배열로 세분화해 저장한다.
   let segStart = 0;
   const ranges = (line.physicalSegments || []).map((seg) => {
     const endIdx = stations.indexOf(seg.upTo);
     const range = {
       physicalLineId: seg.physicalLineId,
+      parts: Array.isArray(seg.parts) ? seg.parts : null,
       start: segStart,
       end: endIdx === -1 ? stations.length - 1 : endIdx,
     };
@@ -629,20 +679,39 @@ export function splitTripBySegments(line, from, to) {
     return range;
   });
 
-  const parts = [];
-  ranges.forEach(({ physicalLineId, start, end }) => {
+  const forwardParts = [];
+  ranges.forEach(({ physicalLineId, parts, start, end }) => {
     const subStart = Math.max(start, lowIdx);
     const subEnd = Math.min(end, highIdx);
     if (subStart >= subEnd) return; // 경계역만 스쳐 지나갈 뿐, 이 물리 노선은 실제로 타지 않음
-    const a = stations[subStart];
-    const b = stations[subEnd];
-    // 정방향이면 a(앞역)→b(뒷역), 역방향이면 b(뒷역)→a(앞역)로 저장해 실제 이동 방향을 보존
-    parts.push({
-      physicalLineId,
-      from: forward ? a : b,
-      to: forward ? b : a,
-    });
+    if (parts) {
+      parts.forEach((p) => {
+        forwardParts.push({ physicalLineId: p.physicalLineId, from: p.from, to: p.to });
+      });
+    } else {
+      forwardParts.push({
+        physicalLineId,
+        from: stations[subStart],
+        to: stations[subEnd],
+      });
+    }
   });
 
-  return parts.length ? parts : [{ physicalLineId: underlyingIds[0] || line.id, from, to }];
+  // 같은 물리 노선이 연달아 이어지면 하나의 구간으로 합친다(예: 서울역→영등포 + 영등포→금천구청 = 서울역→금천구청)
+  const merged = [];
+  forwardParts.forEach((p) => {
+    const last = merged[merged.length - 1];
+    if (last && last.physicalLineId === p.physicalLineId && last.to === p.from) {
+      last.to = p.to;
+    } else {
+      merged.push({ ...p });
+    }
+  });
+
+  if (!merged.length) {
+    return [{ physicalLineId: underlyingIds[0] || line.id, from, to }];
+  }
+
+  if (forward) return merged;
+  return merged.reverse().map((p) => ({ physicalLineId: p.physicalLineId, from: p.to, to: p.from }));
 }
