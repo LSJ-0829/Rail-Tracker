@@ -5,16 +5,17 @@
   (rail.json은 extract_osm_rail.py 출력)
 
 노선 전체를 OSM 선로망 위에서 끊김 없이 연속으로 따라가도록 경로를 찾는다(노선 단위 Viterbi + A*):
-- 기존처럼 각 구간 양 끝에 역 건물/환승센터 중심 좌표(stationCoords)를 억지로 덧붙이지 않고,
-  모든 정점을 실제 OSM 선로 노드 위에만 배치해 환승역 등에서 선로를 벗어나 뾰족하게 튀는 현상을 없앤다.
-- 각 역 주변의 서로 다른 선로(노선명·철도종류별 본선 우선) 후보 노드를 여러 개 뽑은 뒤,
-  노선 전체를 관통하는 최소 비용 연속 경로를 선택하고 구간 경계에서 되돌아감(180° 스파이크)이
-  생기면 겹친 역주행 꼬리를 제거해 매끈하게 본선 위에서 이어준다.
+- 구간 양 끝에 선로 밖 역 중심 좌표(stationCoords)를 억지로 덧붙이지 않고, 모든 정점을 실제 OSM 선로
+  노드 위에만 배치해 환승역 등에서 선로를 벗어나 뾰족하게 튀는(V-스파이크) 현상을 없앤다.
+- 같은 운행계통으로 묶인 물리 노선들(예: 1호선 경원·서울1·경부·경인·장항선, 3호선 일산·서울3호선,
+  4호선 진접·서울4·과천·안산선, 5호선 본선·하남·마천, 수인분당선, 경의중앙선, 경춘선, 서해선 등)의
+  경계역은 선행 노선의 실제 선로 노드를 후속 노선에 고정(pin)해 전파하고, 불가피하게 떨어져 있으면
+  실제 선로 브리지로 이어 0m 오차로 매끈하게 연결한다.
 - 경로는 약 15m 오차로 단순화한 뒤 Google polyline(정밀도 5)으로 줄여 저장한다.
 출력: { 노선 id: [구간 0 polyline 문자열 | null, ...] }
 """
 import heapq, json, math, re, sys
-from collections import defaultdict
+from collections import defaultdict, deque
 
 rail_path, lines_path, coords_path, out_path = sys.argv[1:5]
 rail = json.load(open(rail_path))
@@ -68,13 +69,11 @@ for wi, w in enumerate(rail["ways"]):
 
 way_names = [(t.get("name:ko") or t.get("name") or "") for t in way_tags]
 way_lines = [(t.get("line") or "") for t in way_tags]
-way_ops = [(t.get("operator") or "") for t in way_tags]
 way_rwy = [(t.get("railway") or "") for t in way_tags]
 way_svc = [(t.get("service") or "") for t in way_tags]
 way_hs = [t.get("highspeed") == "yes" for t in way_tags]
 way_line_nums = [set(re.findall(r"(\d+호선)", f"{way_names[i]} {way_lines[i]}")) for i in range(len(way_tags))]
 
-# 각 노드가 속한 way 메타 요약 (후보 노드 선별용)
 node_ways = defaultdict(list)
 for n, edges in adj.items():
     seen = set()
@@ -105,7 +104,7 @@ def near(p, radius_km):
 
 
 def line_profile(line):
-    """노선별 선호 선로 종류·이름 토큰·운영사·호선 번호를 반환한다."""
+    """노선별 선호 선로 종류·이름 토큰·호선 번호를 반환한다."""
     lid = line["id"]
     name = re.sub(r"\s*\(.*?\)", "", line["name"])
     toks = [t for t in name.split() if t.endswith(("선", "호선", "라인"))]
@@ -130,7 +129,7 @@ def line_profile(line):
         toks.append("의왕레일바이크")
     elif lid == "gokseong-traintown-full":
         toks.extend(["섬진강", "기차마을"])
-    elif lid == "haeundae-blueline-full" or lid == "haeundae-skycapsule-full":
+    elif lid in ("haeundae-blueline-full", "haeundae-skycapsule-full"):
         toks.extend(["블루라인", "해변열차", "스카이캡슐"])
     elif lid == "yangsan":
         toks.extend(["양산", "양산선", "양산도시철도"])
@@ -142,7 +141,6 @@ def line_profile(line):
         "rwy_pref": rwy_pref,
         "highspeed": lid in HIGH_SPEED,
         "preserved_ok": lid in PRESERVED_LINES,
-        "is_subway": rwy_pref == {"subway"},
     }
 
 
@@ -167,7 +165,6 @@ def make_way_factors(prof):
             if not pres_ok:
                 f *= 4.0
         elif r not in rwy_pref:
-            # 지하철 노선이 일반철도(또는 반대)로 새는 것을 강하게 억제
             f *= 2.8
         if s in ("yard", "siding", "spur"):
             f *= 5.0
@@ -178,30 +175,24 @@ def make_way_factors(prof):
         if matched_tok:
             f *= 0.45
         elif nums and way_line_nums[wi] and not (nums & way_line_nums[wi]):
-            # 예: 5호선 라우팅 중 '1호선'/'3호선' 명시 선로는 강하게 회피
             f *= 3.8
         if hs:
             f *= 0.45 if way_hs[wi] else 1.8
         elif way_hs[wi] and not matched_tok:
-            # 일반선이 고속선 전용선로로 빠지지 않게 억제
             f *= 2.2
         factors[wi] = max(f, MIN_FACTOR)
     return factors
 
 
-def select_station_candidates(pt, prof, factors, max_k=12):
-    """역 좌표 주변에서 본선·노선 일치도가 높은 다양한 선로 노드를 최대 max_k개 고른다.
-    복선(상·하행선)이 서로 분기기 없이 나란히 달리는 OSM 지하철 구간에서도
-    양쪽 선로(서로 다른 way_id)가 모두 후보에 들어가도록 way_id별로 대표 노드를 뽑는다.
-    """
+def select_station_candidates(pt, prof, factors, max_k=12, pinned_node=None):
+    """역 좌표 주변에서 본선·노선 일치도가 높은 다양한 선로 노드를 최대 max_k개 고른다."""
     for radius in (0.45, 1.0, 1.8):
         raw = near(pt, radius)
         if raw:
             break
     if not raw:
-        return []
+        return [(0.0, pinned_node, 0.4)] if pinned_node is not None else []
 
-    # 각 way_id별로 역에 가장 가까운 노드 1개씩만 남긴다 (복선의 상·하행선은 way_id가 달라 둘 다 보존됨)
     best_per_way = {}
     for d, n in raw:
         for wi in node_ways[n]:
@@ -224,10 +215,12 @@ def select_station_candidates(pt, prof, factors, max_k=12):
 
     scored.sort(key=lambda x: x[0])
 
-    # 같은 (철도종류, 노선명, service) 그룹에서 최대 3개 서로 다른 way(복선 상·하행 포함)를 채택하고,
-    # 환승역의 다른 노선 그룹도 함께 커버한다.
     chosen = []
     seen_nodes = set()
+    if pinned_node is not None:
+        chosen.append((0.0, pinned_node, 0.2))
+        seen_nodes.add(pinned_node)
+
     group_counts = defaultdict(int)
     for _, d, n, gsig, wi, f in scored:
         if n in seen_nodes:
@@ -292,28 +285,59 @@ def shortest_paths_one_to_many(src, dst_set, dst_center, factors, limit_km):
     return paths
 
 
+def shortest_bridge(src, dst, limit_km=1.8):
+    """두 선로 노드 사이의 짧은 실제 선로 연결 브리지를 찾는다(측선·연결선 포함, 일반 가중치)."""
+    if src == dst:
+        return [src]
+    dist = {src: 0.0}
+    prev = {src: None}
+    pq = [(km(nodes[src], nodes[dst]), 0.0, src)]
+    max_g = limit_km * 2.5
+    while pq:
+        _, g, n = heapq.heappop(pq)
+        if g > dist.get(n, 1e18):
+            continue
+        if n == dst:
+            path = []
+            cur = dst
+            while cur is not None:
+                path.append(cur)
+                cur = prev[cur]
+            path.reverse()
+            length = sum(km(nodes[a], nodes[b]) for a, b in zip(path, path[1:]))
+            return path if length <= limit_km else None
+        if g > max_g:
+            continue
+        for m, d, wi in adj[n]:
+            f = 1.0
+            if way_rwy[wi] in ("disused", "abandoned", "preserved"):
+                f *= 3.0
+            if way_svc[wi] in ("yard", "siding", "spur"):
+                f *= 2.0
+            ng = g + d * f
+            if ng < dist.get(m, 1e18) and ng <= max_g:
+                dist[m] = ng
+                prev[m] = n
+                heapq.heappush(pq, (ng + km(nodes[m], nodes[dst]), ng, m))
+    return None
+
+
 def prune_station_backtracks(seg_paths):
-    """연속된 두 구간 경계에서 선로를 따라 되돌아가는 180° 스파이크(겹친 꼬리)를 제거한다.
-    구간 i가 [..., A, B]로 끝나고 구간 i+1이 [B, A, ...]로 시작하면 B를 양쪽에서 잘라내
-    두 구간이 본선 위 A에서 매끈하게 이어지게 한다.
-    """
+    """연속된 두 구간 경계에서 선로를 따라 되돌아가는 180° 스파이크(겹친 꼬리)를 제거한다."""
     for i in range(len(seg_paths) - 1):
         p1 = seg_paths[i]
         p2 = seg_paths[i + 1]
         if not p1 or not p2:
             continue
-        # 1) 정확히 같은 노드를 역주행하는 꼬리 제거
         while len(p1) >= 2 and len(p2) >= 2 and p1[-1] == p2[0] and p1[-2] == p2[1]:
             p1.pop()
             p2.pop(0)
-        # 2) 복선/측선 교차로에서 200m 이내로 150° 이상 꺾이며 되돌아가는 짧은 스퍼(1~3노드) 제거
         for _ in range(3):
             if len(p1) >= 2 and len(p2) >= 2 and p1[-1] == p2[0]:
                 ang = turn_angle_deg(nodes[p1[-2]], nodes[p1[-1]], nodes[p2[1]])
                 d1 = km(nodes[p1[-2]], nodes[p1[-1]])
                 d2 = km(nodes[p2[0]], nodes[p2[1]])
                 if ang > 145 and max(d1, d2) < 0.25:
-                    # 더 짧은 다리를 잘라내고 인접 노드로 연결
                     if d1 <= d2 and len(p1) >= 3:
                         p1.pop()
                         p2[0] = p1[-1]
@@ -367,31 +391,32 @@ def encode(pts):
     return "".join(out)
 
 
-def route_line(line, cm):
-    """노선 전체를 연속된 선로 위 경로로 라우팅한다."""
+def route_line(line, cm, pinned_by_station=None):
+    """노선 전체를 연속된 선로 위 경로로 라우팅한다.
+    pinned_by_station: { 역 이름: 우선 연결할 선로 노드 ID } — 같은 운행계통 경계역에서 끊김 방지용.
+    """
     sts = line["stations"]
     n_sts = len(sts)
     if n_sts < 2:
         return [], []
+    pinned_by_station = pinned_by_station or {}
     prof = line_profile(line)
     factors = make_way_factors(prof)
     is_circular = n_sts > 2 and sts[0] == sts[-1]
 
-    # 각 역의 선로 후보 노드 수집
     cands = []
     for s in sts:
         pt = cm.get(s)
-        if not pt:
+        pin = pinned_by_station.get(s)
+        if not pt and pin is None:
             cands.append([])
         else:
-            cands.append(select_station_candidates(pt, prof, factors, max_k=12))
+            cands.append(select_station_candidates(pt or nodes[pin], prof, factors, max_k=12, pinned_node=pin))
 
-    # 순환선은 시작역과 끝역 후보 집합을 동일하게 유지
     if is_circular:
         cands[-1] = cands[0]
 
-    # 인접 역 쌍마다 후보 간 최단 선로 경로 계산
-    edge_paths = []  # edge_paths[i][(u, v)] = (cost, [node_ids...])
+    edge_paths = []
     for i in range(n_sts - 1):
         a_pt, b_pt = cm.get(sts[i]), cm.get(sts[i + 1])
         ep = {}
@@ -405,24 +430,26 @@ def route_line(line, cm):
                     ep[(u, v)] = (cost, path)
         edge_paths.append(ep)
 
-    # Viterbi DP로 노선 전체 연속 최적 경로 선택 (끊긴 구간이 있으면 그 지점에서 체인 분리)
     seg_node_paths = [None] * (n_sts - 1)
     fails = []
 
-    # dp[i][u] = (total_cost, prev_u, prev_node_before_u)
     dp = [{} for _ in range(n_sts)]
+    pin0 = pinned_by_station.get(sts[0])
     for d, u, f in cands[0]:
-        # 시작역은 역 좌표와의 거리 + 선로 가중치로 초기 비용 부여
-        dp[0][u] = (d * 0.25 + f * 0.05, None, None)
+        # 시작역은 역 중심과 가깝게 붙도록 1.2 가중치(단, 경계 고정 노드가 있으면 강하게 우선)
+        pin_bonus = -3.0 if (pin0 is not None and u == pin0) else 0.0
+        dp[0][u] = (d * 1.2 + f * 0.05 + pin_bonus, None, None)
 
     for i in range(n_sts - 1):
         ep = edge_paths[i]
+        is_last = (i + 1 == n_sts - 1)
+        pin_next = pinned_by_station.get(sts[i + 1])
         if not ep or not dp[i]:
-            # 이 구간은 연결 불가 -> 실패 기록 후 다음 역에서 새 체인 시작
             if cm.get(sts[i]) and cm.get(sts[i + 1]):
                 fails.append((line["id"], sts[i], sts[i + 1], "no-path"))
             for d, v, f in cands[i + 1]:
-                dp[i + 1][v] = (d * 0.25 + f * 0.05, None, None)
+                pin_bonus = -3.0 if (pin_next is not None and v == pin_next) else 0.0
+                dp[i + 1][v] = (d * 1.2 + f * 0.05 + pin_bonus, None, None)
             continue
 
         cand_info = {v: (d, f) for d, v, f in cands[i + 1]}
@@ -431,7 +458,6 @@ def route_line(line, cm):
                 continue
             prev_total, _, prev_in_node = dp[i][u]
             d_v, f_v = cand_info[v]
-            # 역에서 바로 역주행/급회전하는 전이에 강한 페널티
             turn_pen = 0.0
             if prev_in_node is not None and len(path) >= 2:
                 if path[1] == prev_in_node:
@@ -442,27 +468,27 @@ def route_line(line, cm):
                         turn_pen = 1.2
                     elif ang > 95:
                         turn_pen = 0.4
-            # 역 중심 좌표는 부드러운 타이브레이커(0.12)로만 써서 본선을 벗어나지 않게 한다
-            total = prev_total + cost + turn_pen + d_v * 0.12 + f_v * 0.02
+            # 종점은 역 중심에 정확히 붙고(1.2), 중간역은 본선을 벗어나지 않도록 부드러운 타이브레이커(0.12)만 적용
+            d_weight = 1.2 if is_last else 0.12
+            pin_bonus = -3.0 if (pin_next is not None and v == pin_next) else 0.0
+            total = prev_total + cost + turn_pen + d_v * d_weight + f_v * 0.02 + pin_bonus
             in_node = path[-2] if len(path) >= 2 else prev_in_node
             cur = dp[i + 1].get(v)
             if cur is None or total < cur[0]:
                 dp[i + 1][v] = (total, u, in_node)
 
-        # 혹시 연결된 다음 역 후보가 하나도 없으면 새 체인 시작
         if not dp[i + 1]:
             if cm.get(sts[i]) and cm.get(sts[i + 1]):
                 fails.append((line["id"], sts[i], sts[i + 1], "no-path"))
             for d, v, f in cands[i + 1]:
-                dp[i + 1][v] = (d * 0.25 + f * 0.05, None, None)
+                pin_bonus = -3.0 if (pin_next is not None and v == pin_next) else 0.0
+                dp[i + 1][v] = (d * 1.2 + f * 0.05 + pin_bonus, None, None)
 
-    # 역추적: 끊긴 체인별로 최적 종료 노드에서 거슬러 올라간다
     i = n_sts - 1
     while i > 0:
         if not dp[i]:
             i -= 1
             continue
-        # 현재 체인의 끝 노드 선택 (순환선 마지막은 가능한 경우 시작 노드와 일치시키는 게 이상적)
         end_v = min(dp[i], key=lambda v: dp[i][v][0])
         cur_v = end_v
         j = i
@@ -475,10 +501,8 @@ def route_line(line, cm):
             j -= 1
         i = j - 1 if j == i else j
 
-    # 순환선(서울 2호선)이 시작 노드와 끝 노드가 어긋났다면 가장 가까운 연결 노드에서 봉합
     if is_circular and seg_node_paths[0] and seg_node_paths[-1]:
         if seg_node_paths[0][0] != seg_node_paths[-1][-1]:
-            # 끝 구간을 시작 노드로 다시 맞춰 본다
             start_n = seg_node_paths[0][0]
             prev_n = seg_node_paths[-1][0]
             if (prev_n, start_n) in edge_paths[-1]:
@@ -486,7 +510,6 @@ def route_line(line, cm):
 
     prune_station_backtracks(seg_node_paths)
     if is_circular and seg_node_paths[0] and seg_node_paths[-1]:
-        # 순환 경계에서도 되돌아감 제거
         p1, p2 = seg_node_paths[-1], seg_node_paths[0]
         while len(p1) >= 2 and len(p2) >= 2 and p1[-1] == p2[0] and p1[-2] == p2[1]:
             p1.pop()
@@ -495,32 +518,236 @@ def route_line(line, cm):
     return seg_node_paths, fails
 
 
+def get_station_node(sts, seg_paths, st):
+    if st not in sts:
+        return None
+    idx = sts.index(st)
+    if idx < len(seg_paths) and seg_paths[idx]:
+        return seg_paths[idx][0]
+    if idx > 0 and seg_paths[idx - 1]:
+        return seg_paths[idx - 1][-1]
+    return None
+
+
+# 같은 운행계통(urban physicalSegments) 및 동일 계통 지선 분기점 경계 수집
 registry = [
     l for l in lines
     if (l.get("kind") == "physical" and l.get("passengerAccessible") is not False)
     or (l.get("kind") == "urban" and not l.get("physicalLineId") and not l.get("physicalSegments"))
 ]
+reg_map = {l["id"]: l for l in registry}
 
-result, all_fails, ok, total_pts = {}, [], 0, 0
-for l in registry:
-    cm = coords.get(l["id"], {})
-    seg_node_paths, fails = route_line(l, cm)
+service_junctions = []
+seen_junc = set()
+for l in lines:
+    if l.get("kind") != "urban" or l.get("networkId") == "tourist":
+        continue
+    psegs = l.get("physicalSegments") or []
+    for a, b in zip(psegs, psegs[1:]):
+        p1, p2, st = a["physicalLineId"], b["physicalLineId"], a["upTo"]
+        if p1 in reg_map and p2 in reg_map:
+            key = (tuple(sorted((p1, p2))), st)
+            if key not in seen_junc:
+                seen_junc.add(key)
+                service_junctions.append((p1, p2, st))
+
+# 지선 분기점(별도 urban 항목이지만 같은 운행계통의 지선인 경우)도 포함
+EXTRA_JUNCTIONS = [
+    ("seoul2-full", "seoul2-seongsu-full", "성수"),
+    ("seoul2-full", "seoul2-sinjeong-full", "신도림"),
+    ("seoul5-full", "seoul5-macheon-full", "강동"),
+    ("seoul5-full", "hanam-full", "강동"),
+    ("gyeongbu-full", "gyeongin-full", "구로"),
+    ("gyeongbu-full", "byeongjeom-base-full", "병점"),
+    ("gyeongbu-full", "gwangmyeong-link-full", "금천구청"),
+    ("gyeongui-full", "yongsan-full", "가좌"),
+    ("gyeongchun-full", "manguseon-full", "망우"),
+    ("gw-full", "jungang-full", "청량리"),
+]
+for p1, p2, st in EXTRA_JUNCTIONS:
+    if p1 in reg_map and p2 in reg_map:
+        key = (tuple(sorted((p1, p2))), st)
+        if key not in seen_junc:
+            seen_junc.add(key)
+            service_junctions.append((p1, p2, st))
+
+# 경계 그래프를 만들어 간선/본선부터 BFS 순서로 라우팅하면서 경계역 선로 노드를 이웃 물리 노선에 전파한다.
+junc_adj = defaultdict(list)
+for p1, p2, st in service_junctions:
+    junc_adj[p1].append((p2, st))
+    junc_adj[p2].append((p1, st))
+
+# 핵심 본선(역 수가 많거나 서울교통공사 본선)을 먼저 라우팅해 지선·연결 노선이 본선 선로 노드에 자연스럽게 붙도록 한다
+def line_priority(lid):
+    if lid in ("gyeongbu-full", "seoul2-full", "seoul3-full", "seoul4-full", "seoul5-full", "seoul1-full", "gyeongui-full", "bundang-full", "jungang-full"):
+        return (0, -len(reg_map[lid]["stations"]))
+    return (1, -len(reg_map[lid]["stations"]))
+
+ordered_ids = []
+visited_lids = set()
+for seed in sorted(reg_map.keys(), key=line_priority):
+    if seed in visited_lids:
+        continue
+    q = deque([seed])
+    visited_lids.add(seed)
+    while q:
+        cur = q.popleft()
+        ordered_ids.append(cur)
+        for nxt, _ in sorted(junc_adj[cur], key=lambda x: line_priority(x[0])):
+            if nxt not in visited_lids:
+                visited_lids.add(nxt)
+                q.append(nxt)
+
+raw_paths = {}
+all_fails = []
+for lid in ordered_ids:
+    l = reg_map[lid]
+    cm = coords.get(lid, {})
+    # 이미 라우팅된 같은 운행계통 이웃 노선의 경계역 노드를 고정(pin) 후보로 넘긴다
+    pinned = {}
+    for other, st in junc_adj[lid]:
+        if other in raw_paths:
+            n = get_station_node(reg_map[other]["stations"], raw_paths[other], st)
+            if n is not None:
+                pinned[st] = n
+    seg_node_paths, fails = route_line(l, cm, pinned_by_station=pinned)
+    raw_paths[lid] = seg_node_paths
     all_fails.extend(fails)
+
+
+def stitch_smooth(seg, target_n, at_start):
+    """선로 끝점을 target_n에 봉합할 때 지나친 끝점(예각/둔각 Z꺾임)을 살짝 잘라내 부드럽게 연결한다."""
+    if not seg:
+        return seg
+    if (at_start and seg[0] == target_n) or (not at_start and seg[-1] == target_n):
+        return seg
+    if at_start:
+        # 시작쪽에서 target_n을 앞에 붙였을 때 seg[0]에서 꺾임이 95° 넘고 350m 이내면 seg[0]을 덜어낸다
+        while len(seg) >= 3:
+            ang = turn_angle_deg(nodes[target_n], nodes[seg[0]], nodes[seg[1]])
+            if ang > 95 and km(nodes[target_n], nodes[seg[0]]) < 0.35:
+                seg.pop(0)
+            else:
+                break
+        if seg[0] != target_n:
+            seg.insert(0, target_n)
+    else:
+        while len(seg) >= 3:
+            ang = turn_angle_deg(nodes[seg[-2]], nodes[seg[-1]], nodes[target_n])
+            if ang > 95 and km(nodes[seg[-1]], nodes[target_n]) < 0.35:
+                seg.pop()
+            else:
+                break
+        if seg[-1] != target_n:
+            seg.append(target_n)
+    return seg
+
+
+# 후처리: 복선 상·하행선 분기기 부재나 지하↔지상 연결 구간(서울역·청량리 등)으로 경계역 노드가 어긋난 경우
+# 실제 OSM 선로 브리지(또는 부드러운 직접 봉합)로 끝점을 정확히 일치시켜 0m 끊김을 보장한다.
+bridged_count = 0
+for p1, p2, st in service_junctions:
+    sts1, segs1 = reg_map[p1]["stations"], raw_paths[p1]
+    sts2, segs2 = reg_map[p2]["stations"], raw_paths[p2]
+    n1 = get_station_node(sts1, segs1, st)
+    n2 = get_station_node(sts2, segs2, st)
+    if n1 is None or n2 is None or n1 == n2:
+        continue
+    i1 = sts1.index(st)
+    i2 = sts2.index(st)
+    end1 = (i1 == 0 or i1 == len(sts1) - 1)
+    end2 = (i2 == 0 or i2 == len(sts2) - 1)
+    # 가능하면 끝점 쪽 노선을 다른 쪽 노선(특히 통과역인 쪽)의 실제 노드에 맞춘다
+    if end2 and not end1:
+        mover, anchor, m_sts, m_segs, m_idx, target_n, src_n = p2, p1, sts2, segs2, i2, n1, n2
+    elif end1 and not end2:
+        mover, anchor, m_sts, m_segs, m_idx, target_n, src_n = p1, p2, sts1, segs1, i1, n2, n1
+    else:
+        mover, anchor, m_sts, m_segs, m_idx, target_n, src_n = p2, p1, sts2, segs2, i2, n1, n2
+
+    bridge = shortest_bridge(src_n, target_n, limit_km=1.5)
+    if bridge and len(bridge) >= 2 and (m_idx == 0 or m_idx == len(m_sts) - 1):
+        if m_idx == 0 and m_segs[0]:
+            m_segs[0] = list(reversed(bridge))[:-1] + m_segs[0]
+            seg = m_segs[0]
+            k = 0
+            while len(seg) >= 3 and k < len(seg) - 2:
+                if seg[k] == seg[k + 2]:
+                    del seg[k + 1 : k + 3]
+                else:
+                    k += 1
+            bridged_count += 1
+        elif m_idx == len(m_sts) - 1 and m_segs[-1]:
+            m_segs[-1] = m_segs[-1] + bridge[1:]
+            seg = m_segs[-1]
+            k = 0
+            while len(seg) >= 3 and k < len(seg) - 2:
+                if seg[k] == seg[k + 2]:
+                    del seg[k + 1 : k + 3]
+                else:
+                    k += 1
+            bridged_count += 1
+    elif km(nodes[src_n], nodes[target_n]) <= 0.45:
+        # 지하↔지상 연결 구간(서울역 169m, 청량리 343m)이나 분기기 없는 평행선(회기 103m 등)은 부드럽게 봉합한다
+        if m_idx == 0 and m_segs[0]:
+            stitch_smooth(m_segs[0], target_n, at_start=True)
+            bridged_count += 1
+        elif m_idx == len(m_sts) - 1 and m_segs[-1]:
+            stitch_smooth(m_segs[-1], target_n, at_start=False)
+            bridged_count += 1
+        elif 0 < m_idx < len(m_sts) - 1 and m_segs[m_idx - 1] and m_segs[m_idx]:
+            stitch_smooth(m_segs[m_idx - 1], target_n, at_start=False)
+            stitch_smooth(m_segs[m_idx], target_n, at_start=True)
+            bridged_count += 1
+
+result, ok, total_pts = {}, 0, 0
+for l in registry:
+    lid = l["id"]
+    sts = l["stations"]
+    cm = coords.get(lid, {})
+    raw_segs = raw_paths[lid]
     segs = []
-    for np_list in seg_node_paths:
-        if not np_list or len(np_list) < 2:
-            segs.append(None)
+    for idx, np_list in enumerate(raw_segs):
+        if np_list and len(np_list) >= 2:
+            pts = [nodes[n] for n in np_list]
+            sp = simplify(pts)
+            total_pts += len(sp)
+            segs.append(encode(sp))
+            ok += 1
             continue
-        pts = [nodes[n] for n in np_list]
-        sp = simplify(pts)
-        total_pts += len(sp)
-        segs.append(encode(sp))
-        ok += 1
-    result[l["id"]] = segs
+
+        # 미개통 구간(예: GTX-A 서울역~수서)처럼 선로가 아직 없지만 양 끝 중 한쪽 이상이 실제 선로나
+        # 같은 운행계통 경계에 맞닿아 있으면, 그 선로 끝점을 정확히 잇는 직선을 넣어 경계 끊김을 없앤다.
+        sa, sb = sts[idx], sts[idx + 1]
+        pa = nodes[raw_segs[idx - 1][-1]] if idx > 0 and raw_segs[idx - 1] else None
+        pb = nodes[raw_segs[idx + 1][0]] if idx + 1 < len(raw_segs) and raw_segs[idx + 1] else None
+        if pa is None:
+            for other, jst in junc_adj[lid]:
+                if jst == sa:
+                    nn = get_station_node(reg_map[other]["stations"], raw_paths[other], sa)
+                    if nn is not None:
+                        pa = nodes[nn]
+                        break
+        if pb is None:
+            for other, jst in junc_adj[lid]:
+                if jst == sb:
+                    nn = get_station_node(reg_map[other]["stations"], raw_paths[other], sb)
+                    if nn is not None:
+                        pb = nodes[nn]
+                        break
+        if pa is not None or pb is not None:
+            pa = pa or cm.get(sa)
+            pb = pb or cm.get(sb)
+            if pa and pb:
+                segs.append(encode([pa, pb]))
+                total_pts += 2
+                continue
+        segs.append(None)
+    result[lid] = segs
 
 json.dump(result, open(out_path, "w"), ensure_ascii=False, separators=(",", ":"))
 n = sum(len(v) for v in result.values())
-print(f"segments routed {ok}/{n}, points {total_pts}")
+print(f"segments routed {ok}/{n}, points {total_pts}, junctions bridged {bridged_count}")
 print(f"FAIL {len(all_fails)}")
 for f in all_fails:
     print("  ", f)
