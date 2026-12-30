@@ -99,9 +99,7 @@ export default function AbroadPage({ abroad }) {
       onDeleteTrip={(ride) => deleteRide(ride.id)}
       onBack={back}
       backLabel={company.name}
-      sharingNote={
-        shared.length > 0 && `이 노선은 ${shared.map((l) => l.name).join(", ")}와(과) 같은 선로를 써서 겹치는 구간의 기록이 자동으로 공유돼요.`
-      }
+      sharingNames={shared.map((l) => l.name)}
       footnote={`구간 완주는 입력한 출발역·도착역·날짜 기록으로 자동 계산돼요. ${NOT_COUNTED} 모든 기록은 이 브라우저에만 저장돼요.`}
       resetLabel="해외 전체 기록 초기화…"
       resetQuestion="모든 나라의 해외 기록을 지울까요? 되돌릴 수 없어요."
@@ -116,7 +114,7 @@ export default function AbroadPage({ abroad }) {
 // 나라 목록과 회사 목록. 국내 노선 목록(LineBrowser)과 같은 모양이다.
 function FolderList({ title, subtitle, items, emptyText, onSelect, onBack, backLabel, children }) {
   return (
-    <main className="max-w-[720px] mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-16">
+    <main className={`max-w-[720px] mx-auto px-4 sm:px-6 pb-16 ${onBack ? "pt-6 sm:pt-8" : "pt-10 sm:pt-14"}`}>
       {onBack && <BackButton label={backLabel} onClick={onBack} />}
       <h1 className="headline text-[34px] sm:text-[48px] leading-tight mb-2">{title}</h1>
       {subtitle && <p className="text-[17px] text-sub leading-snug">{subtitle}</p>}
@@ -138,7 +136,7 @@ function FolderList({ title, subtitle, items, emptyText, onSelect, onBack, backL
                     <span className="block text-[13px] text-sub truncate">{item.detail}</span>
                   </span>
                   {item.total > 0 && (
-                    <span className={`text-[17px] tabular-nums shrink-0 ${pct > 0 ? "text-ink font-medium" : "text-sub"}`}>{pct}%</span>
+                    <span className={`text-[17px] tabular-nums shrink-0 ${pct > 0 ? "text-ink font-semibold" : "text-sub"}`}>{pct}%</span>
                   )}
                   <Chevron className="text-[#c7c7cc] ml-0.5" />
                 </button>

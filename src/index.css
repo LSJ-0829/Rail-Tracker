@@ -28,7 +28,7 @@ body {
   }
   /* 알약형 검색 입력칸 (DESIGN.md search-input: 44px, full pill, 1px hairline) */
   .search-pill {
-    @apply w-full h-11 bg-white rounded-full pl-11 pr-4 text-[16px] sm:text-[17px] text-ink placeholder:text-[#86868b]
+    @apply w-full h-11 bg-white rounded-full pl-11 pr-10 text-[16px] sm:text-[17px] text-ink placeholder:text-[#86868b]
       border border-black/[0.08] outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15;
   }
   /* 회색 채움 입력칸 */
