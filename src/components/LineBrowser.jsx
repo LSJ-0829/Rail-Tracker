@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { computeLineStats, hasOfficialColor, representativeColor } from "../utils/railData";
+import { computeLineStats, displayLineName, displayStationName, hasOfficialColor, representativeColor } from "../utils/railData";
 import { Chevron } from "./Lobby";
 import BackButton from "./BackButton";
 
@@ -22,7 +22,7 @@ function LineRow({ line, visited, trips, onSelectLine }) {
     >
       <LineSwatch line={line} />
       <span className="flex-1 min-w-0">
-        <span className="block text-[17px] text-ink truncate">{line.name}</span>
+        <span className="block text-[17px] text-ink truncate">{displayLineName(line)}</span>
         <span className="block text-[13px] text-sub truncate">{st.totalStations}개 역</span>
       </span>
       <span className={`text-[17px] tabular-nums shrink-0 ${pct > 0 ? "text-ink font-medium" : "text-sub"}`}>{pct}%</span>
@@ -41,7 +41,8 @@ export default function LineBrowser({ title, subtitle, flatLines, groups, visite
   const q = query.trim();
   // 영문 역 이름도 대소문자 구분 없이 찾는다
   const has = (text) => text.toLowerCase().includes(q.toLowerCase());
-  const match = (l) => has(l.name) || l.stations.some(has);
+  const match = (l) =>
+    has(displayLineName(l)) || has(l.name) || l.stations.some((s) => has(displayStationName(s)) || has(s));
 
   const filteredFlat = useMemo(() => {
     if (!flatLines) return null;

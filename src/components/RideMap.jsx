@@ -6,6 +6,7 @@ import trackShapes from "../data/trackShapes.json";
 import {
   computePhysicalRegistry,
   derivedPhysicalSegments,
+  displayLineName,
   getPhysicalLineList,
   getSegmentColors,
   representativeColor,
@@ -180,7 +181,7 @@ export default function RideMap({ trips, onSelectLine }) {
       const el = document.createElement("div");
       el.style.minWidth = "140px";
       const title = document.createElement("div");
-      title.textContent = info.line.name;
+      title.textContent = displayLineName(info.line);
       title.style.fontWeight = "600";
       title.style.fontSize = "15px";
       const meta = document.createElement("div");
@@ -281,7 +282,7 @@ export default function RideMap({ trips, onSelectLine }) {
                 className="w-full text-left px-4 sm:px-5 py-3.5 flex items-center gap-3.5 transition hover:bg-[#fafafc] active:bg-[#f0f0f3]"
               >
                 <span className="inline-block w-4 h-1.5 rounded-full shrink-0" style={{ backgroundColor: listColor(info.line) }} />
-                <span className="flex-1 min-w-0 text-[17px] text-ink truncate">{info.line.name}</span>
+                <span className="flex-1 min-w-0 text-[17px] text-ink truncate">{displayLineName(info.line)}</span>
                 <span className="text-[13px] text-sub tabular-nums shrink-0">
                   약 {Math.round(info.riddenKm).toLocaleString()}km · {info.riddenSegments}/{info.totalSegments}
                 </span>

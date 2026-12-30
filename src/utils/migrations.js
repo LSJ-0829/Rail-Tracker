@@ -11,7 +11,7 @@
 
 import linesData from '../data/lines.json';
 
-export const CURRENT_DATA_VERSION = 4;
+export const CURRENT_DATA_VERSION = 5;
 
 const LINK = 'gwangmyeong-link-full';
 
@@ -137,10 +137,38 @@ const V4_RENAMES = {
   'yeongdong-full': { '신기': '신기(삼척)' },
 };
 
-function migrateTripsV4(trips) {
+// v5 (2026-12 물리적 분리 동명이역 전수조사 및 노선 점검)
+// 같은 도시 내에서도 물리적으로 떨어져 별도 역으로 취급해야 하는 동명이역 10쌍을 분리하고
+// (부전, 동래, 신촌, 송정, 가야, 화명, 범일, 부산진, 주례, 곡성), 동해선 가칭 북면->흥부 및
+// 서해선(서화성~홍성) 미존재 역 남양->서화성 정리.
+const V5_RENAMES = {
+  'busan1': { '부전': '부전(부산1호선)' },
+  'donghae-full': {
+    '부산진': '부산진(코레일)',
+    '범일': '범일(코레일)',
+    '부전': '부전(코레일)',
+    '동래': '동래(동해선)',
+    '북면': '흥부',
+  },
+  'donghae-metro': { '부전': '부전(코레일)', '동래': '동래(동해선)' },
+  'gyeongui-full': { '신촌': '신촌(경의선)' },
+  'gyeongui-seoul': { '신촌': '신촌(경의선)' },
+  'gyeongbu-full': { '화명': '화명(경부선)' },
+  'strain-gyeongjeon': { '화명': '화명(경부선)' },
+  'gaya-seon-full': { '주례': '주례(코레일)', '가야': '가야(코레일)', '범일': '범일(코레일)' },
+  'bujeon-seon-full': { '가야': '가야(코레일)', '부전': '부전(코레일)' },
+  'uam-seon-full': { '부산진': '부산진(코레일)' },
+  'haeundae-blueline-full': { '송정(부산)': '송정(블루라인)' },
+  'haeundae-blueline': { '송정(부산)': '송정(블루라인)' },
+  'gokseong-traintown-full': { '곡성': '곡성(기차마을)' },
+  'gokseong-traintown': { '곡성': '곡성(기차마을)' },
+  'seohae-south-full': { '남양': '서화성' },
+};
+
+function migrateTripsByMap(trips, renameMap) {
   const out = {};
   Object.entries(trips || {}).forEach(([pid, list]) => {
-    const m = V4_RENAMES[pid];
+    const m = renameMap[pid];
     out[pid] = !m
       ? list
       : (list || []).map((t) => {
@@ -154,11 +182,11 @@ function migrateTripsV4(trips) {
 }
 
 // 방문 역은 이름만 저장돼서 예전 "송정" 방문이 서울 5호선 송정인지 부산 송정인지 알 수 없다.
-// - 원래 이름이 아직 남아 있으면(수도권 역) 그 역 방문으로 유지한다.
+// - 원래 이름이 아직 남아 있으면(수도권 역 등) 그 역 방문으로 유지한다.
 // - 새 이름의 역이 (옮긴 뒤) 구간 기록의 출발·도착역이면 그 역도 방문한 것으로 더한다.
-// - 원래 이름이 아예 없어진 경우(예: 구암 -> 구암(대구)/구암(대전))에 구간 기록 근거도 없으면,
-//   기록을 잃지 않도록 나뉜 역을 모두 방문으로 남긴다(사용자가 노선도에서 하나를 끌 수 있음).
-function migrateVisitedV4(visited, trips) {
+// - 원래 이름이 아예 없어진 경우(예: 구암 -> 구암(대구)/구암(대전), 부전 -> 부전(부산1호선)/부전(코레일))에
+//   구간 기록 근거도 없으면, 기록을 잃지 않도록 나뉜 역을 모두 방문으로 남긴다(사용자가 노선도에서 하나를 끌 수 있음).
+function migrateVisitedByMap(visited, trips, renameMap) {
   const stillExists = new Set(linesData.flatMap((l) => l.stations || []));
   const endpoints = new Set();
   Object.values(trips || {}).forEach((list) => (list || []).forEach((t) => {
@@ -166,7 +194,7 @@ function migrateVisitedV4(visited, trips) {
     endpoints.add(t.to);
   }));
   const variants = {};
-  Object.values(V4_RENAMES).forEach((m) =>
+  Object.values(renameMap).forEach((m) =>
     Object.entries(m).forEach(([oldName, newName]) => {
       if (!variants[oldName]) variants[oldName] = new Set();
       variants[oldName].add(newName);
@@ -209,8 +237,12 @@ export function migrateProgress(parsed, storage, storageKey) {
     next.visited = (parsed.visited || []).map((s) => V3_RENAMES[s] || s);
   }
   if (version < 4) {
-    next.trips = migrateTripsV4(next.trips);
-    next.visited = migrateVisitedV4(next.visited, next.trips);
+    next.trips = migrateTripsByMap(next.trips, V4_RENAMES);
+    next.visited = migrateVisitedByMap(next.visited, next.trips, V4_RENAMES);
+  }
+  if (version < 5) {
+    next.trips = migrateTripsByMap(next.trips, V5_RENAMES);
+    next.visited = migrateVisitedByMap(next.visited, next.trips, V5_RENAMES);
   }
   next.dataVersion = CURRENT_DATA_VERSION;
   return next;

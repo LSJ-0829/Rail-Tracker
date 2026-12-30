@@ -1,4 +1,4 @@
-import { representativeColor } from "../utils/railData";
+import { displayLineName, representativeColor } from "../utils/railData";
 import { Chevron, formatPct } from "./Lobby";
 import { LineSwatch } from "./LineBrowser";
 
@@ -38,7 +38,7 @@ export default function ProgressPage({ overallStats, physicalStats, onSelectLine
             >
               <div className="flex items-center gap-3.5">
                 <LineSwatch line={line} />
-                <span className="flex-1 min-w-0 text-[17px] text-ink truncate">{line.name}</span>
+                <span className="flex-1 min-w-0 text-[17px] text-ink truncate">{displayLineName(line)}</span>
                 <span className={`text-[17px] tabular-nums shrink-0 ${line.pct > 0 ? "text-ink font-medium" : "text-sub"}`}>{line.pct}%</span>
                 <Chevron className="text-[#c7c7cc] ml-0.5" />
               </div>
