@@ -13,13 +13,23 @@ body {
 }
 
 @layer components {
-  /* 화면 상단의 큰 제목 */
+  /* 화면 상단의 큰 제목 (DESIGN.md: SF Pro Display 600, tight tracking) */
   .headline {
     @apply font-semibold tracking-tightest text-ink;
   }
-  /* 흰색 둥근 카드 */
+  /* 흰색 둥근 카드 — 그림자 대신 표면 대비와 1px 헤어라인으로 구분 */
   .card {
-    @apply bg-white rounded-[22px];
+    @apply bg-white rounded-[22px] border border-black/[0.05];
+  }
+  /* 9개 운행계통 선택용 갤러리 타일 */
+  .cat-card {
+    @apply bg-white rounded-[18px] border border-black/[0.06] transition duration-150
+      hover:border-black/[0.15] hover:bg-[#fafafc] active:scale-[0.97];
+  }
+  /* 알약형 검색 입력칸 (DESIGN.md search-input: 44px, full pill, 1px hairline) */
+  .search-pill {
+    @apply w-full h-11 bg-white rounded-full pl-11 pr-4 text-[16px] sm:text-[17px] text-ink placeholder:text-[#86868b]
+      border border-black/[0.08] outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15;
   }
   /* 회색 채움 입력칸 */
   .field {
@@ -27,16 +37,16 @@ body {
       border border-transparent outline-none transition focus:bg-white focus:border-accent focus:ring-4 focus:ring-accent/15;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center rounded-full bg-accent text-white text-[15px] font-medium
-      px-5 py-2.5 transition hover:bg-[#0077ed] active:scale-[0.98] disabled:opacity-50;
+    @apply inline-flex items-center justify-center rounded-full bg-link text-white text-[15px] font-medium
+      px-[22px] py-[11px] transition hover:bg-accent active:scale-[0.96] disabled:opacity-50;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center rounded-full border border-accent text-accent text-[15px] font-medium
-      px-5 py-2.5 transition hover:bg-accent hover:text-white active:scale-[0.98];
+    @apply inline-flex items-center justify-center rounded-full border border-link text-link text-[15px] font-medium
+      px-[22px] py-[11px] transition hover:bg-link hover:text-white active:scale-[0.96];
   }
   /* iOS 설정 앱처럼 묶인 목록 */
   .grouped {
-    @apply bg-white rounded-[18px] overflow-hidden divide-y divide-[#e8e8ed];
+    @apply bg-white rounded-[18px] border border-black/[0.06] overflow-hidden divide-y divide-[#f0f0f0];
   }
 }
 

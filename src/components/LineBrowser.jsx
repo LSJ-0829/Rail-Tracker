@@ -36,7 +36,7 @@ function LineRow({ line, visited, trips, onSelectLine }) {
  * 서비스 모드: groups ([{id,name,lines}]) - 지역별로 묶어서 보여줌
  * onBack/backLabel, children(목록 아래 내용)은 해외 화면에서 쓴다
  */
-export default function LineBrowser({ title, subtitle, flatLines, groups, visited, trips, onSelectLine, onBack, backLabel, children }) {
+export default function LineBrowser({ title, subtitle, logo, flatLines, groups, visited, trips, onSelectLine, onBack, backLabel, children }) {
   const [query, setQuery] = useState("");
   const q = query.trim();
   // 영문 역 이름도 대소문자 구분 없이 찾는다
@@ -60,11 +60,20 @@ export default function LineBrowser({ title, subtitle, flatLines, groups, visite
   return (
     <main className="max-w-[720px] mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-16">
       {onBack && <BackButton label={backLabel} onClick={onBack} />}
-      <h1 className="headline text-[34px] sm:text-[48px] leading-tight mb-2">{title}</h1>
+      <div className="flex items-center gap-4 flex-wrap mb-2">
+        {logo && (
+          <img
+            src={logo}
+            alt={`${title} 공식 로고`}
+            className="h-9 sm:h-11 max-w-[140px] w-auto object-contain shrink-0"
+          />
+        )}
+        <h1 className="headline text-[34px] sm:text-[48px] leading-tight">{title}</h1>
+      </div>
       {subtitle && <p className="text-[17px] text-sub leading-snug mb-7">{subtitle}</p>}
 
       <div className={`relative mb-8 ${subtitle ? "" : "mt-6"}`}>
-        <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#86868b]" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+        <svg className="absolute left-4 top-1/2 -translate-y-1/2 text-[#86868b]" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
           <circle cx="11" cy="11" r="7" />
           <path d="M20 20l-3.5-3.5" />
         </svg>
@@ -72,7 +81,7 @@ export default function LineBrowser({ title, subtitle, flatLines, groups, visite
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="노선 이름 또는 역 이름"
-          className="field !bg-[#e8e8ed] focus:!bg-white pl-10"
+          className="search-pill"
         />
       </div>
 

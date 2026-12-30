@@ -4477,7 +4477,7 @@
     "name": "KTX 경부선 (행신·서울~부산)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#005BAC",
+    "color": "#00B2E3",
     "stations": [
       "행신",
       "서울역",
@@ -4528,7 +4528,7 @@
     "name": "수서발 KTX·SRT 경부선 (수서~부산)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#6C1D45",
+    "color": "#5A2149",
     "stations": [
       "수서",
       "동탄",
@@ -4563,7 +4563,7 @@
     "name": "KTX 경부선 (수원 경유)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#005BAC",
+    "color": "#00B2E3",
     "stations": [
       "서울역",
       "영등포",
@@ -4592,7 +4592,7 @@
     "name": "KTX 경부선 (구포 경유)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#005BAC",
+    "color": "#00B2E3",
     "stations": [
       "행신",
       "서울역",
@@ -4648,7 +4648,7 @@
     "name": "KTX 호남선 (행신·용산~목포)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#005BAC",
+    "color": "#00B2E3",
     "stations": [
       "행신",
       "서울역",
@@ -4706,7 +4706,7 @@
     "name": "수서발 KTX·SRT 호남선 (수서~목포)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#6C1D45",
+    "color": "#5A2149",
     "stations": [
       "수서",
       "동탄",
@@ -4748,7 +4748,7 @@
     "name": "KTX 호남선 (서대전 경유)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#005BAC",
+    "color": "#00B2E3",
     "stations": [
       "용산",
       "광명",
@@ -4806,7 +4806,7 @@
     "name": "KTX 전라선 (행신·용산~여수엑스포)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#005BAC",
+    "color": "#00B2E3",
     "stations": [
       "행신",
       "서울역",
@@ -4867,7 +4867,7 @@
     "name": "수서발 KTX·SRT 전라선 (수서~여수엑스포)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#6C1D45",
+    "color": "#5A2149",
     "stations": [
       "수서",
       "동탄",
@@ -4912,7 +4912,7 @@
     "name": "KTX 경전선 (행신·서울~진주)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#005BAC",
+    "color": "#00B2E3",
     "stations": [
       "행신",
       "서울역",
@@ -4989,7 +4989,7 @@
     "name": "수서발 KTX·SRT 경전선 (수서~진주)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#6C1D45",
+    "color": "#5A2149",
     "stations": [
       "수서",
       "동탄",
@@ -5050,7 +5050,7 @@
     "name": "KTX 동해선 (행신·서울~포항)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#005BAC",
+    "color": "#00B2E3",
     "stations": [
       "행신",
       "서울역",
@@ -5103,7 +5103,7 @@
     "name": "수서발 KTX·SRT 동해선 (수서~포항)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#6C1D45",
+    "color": "#5A2149",
     "stations": [
       "수서",
       "동탄",
@@ -5140,7 +5140,7 @@
     "name": "KTX-이음 강릉선 (서울~강릉)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#005BAC",
+    "color": "#00B2E3",
     "stations": [
       "서울역",
       "청량리",
@@ -5185,7 +5185,7 @@
     "name": "KTX-이음 강릉선 (서울~동해)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#005BAC",
+    "color": "#00B2E3",
     "stations": [
       "서울역",
       "청량리",
@@ -5240,7 +5240,7 @@
     "name": "KTX-이음 중앙선 (서울·청량리~부전)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#005BAC",
+    "color": "#00B2E3",
     "stations": [
       "서울역",
       "청량리",
@@ -5289,7 +5289,7 @@
     "name": "KTX-이음 중부내륙선 (판교~문경)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#005BAC",
+    "color": "#00B2E3",
     "stations": [
       "판교",
       "부발",
@@ -5318,7 +5318,7 @@
     "name": "KTX-이음 동해선 (부전~강릉)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#005BAC",
+    "color": "#00B2E3",
     "stations": [
       "부전(코레일)",
       "신해운대",
@@ -5344,6 +5344,1248 @@
         "physicalLineId": "yeongdong-full",
         "upTo": "강릉"
       }
+    ]
+  },
+  {
+    "id": "itx-gyeongbu",
+    "name": "ITX-새마을·마음 경부선 (서울~부산)",
+    "networkId": "itx",
+    "kind": "urban",
+    "color": "#C30E2F",
+    "physicalLineId": "gyeongbu-full",
+    "stations": [
+      "서울역",
+      "영등포",
+      "수원",
+      "평택",
+      "천안",
+      "조치원",
+      "대전역",
+      "영동",
+      "김천",
+      "구미",
+      "대구역",
+      "동대구역",
+      "경산",
+      "청도",
+      "밀양",
+      "물금",
+      "구포",
+      "부산역"
+    ]
+  },
+  {
+    "id": "itx-honam",
+    "name": "ITX-새마을·마음 호남선 (용산~목포)",
+    "networkId": "itx",
+    "kind": "urban",
+    "color": "#C30E2F",
+    "physicalSegments": [
+      {
+        "upTo": "조치원",
+        "physicalLineId": "gyeongbu-full"
+      },
+      {
+        "upTo": "서대전",
+        "parts": [
+          {
+            "physicalLineId": "gyeongbu-full",
+            "from": "조치원",
+            "to": "대전역"
+          },
+          {
+            "physicalLineId": "honam-full",
+            "from": "대전역",
+            "to": "서대전"
+          }
+        ]
+      },
+      {
+        "upTo": "목포",
+        "physicalLineId": "honam-full"
+      }
+    ],
+    "stations": [
+      "용산",
+      "영등포",
+      "수원",
+      "평택",
+      "천안",
+      "조치원",
+      "서대전",
+      "계룡",
+      "논산",
+      "익산",
+      "김제",
+      "신태인",
+      "정읍",
+      "백양사",
+      "장성",
+      "광주송정역",
+      "나주",
+      "함평",
+      "일로",
+      "목포"
+    ]
+  },
+  {
+    "id": "itx-gwangju",
+    "name": "ITX-새마을·마음 호남·광주선 (용산~광주)",
+    "networkId": "itx",
+    "kind": "urban",
+    "color": "#C30E2F",
+    "physicalSegments": [
+      {
+        "upTo": "조치원",
+        "physicalLineId": "gyeongbu-full"
+      },
+      {
+        "upTo": "서대전",
+        "parts": [
+          {
+            "physicalLineId": "gyeongbu-full",
+            "from": "조치원",
+            "to": "대전역"
+          },
+          {
+            "physicalLineId": "honam-full",
+            "from": "대전역",
+            "to": "서대전"
+          }
+        ]
+      },
+      {
+        "upTo": "광주송정역",
+        "physicalLineId": "honam-full"
+      },
+      {
+        "upTo": "광주",
+        "physicalLineId": "gwangju-seon-full"
+      }
+    ],
+    "stations": [
+      "용산",
+      "영등포",
+      "수원",
+      "평택",
+      "천안",
+      "조치원",
+      "서대전",
+      "계룡",
+      "논산",
+      "익산",
+      "김제",
+      "신태인",
+      "정읍",
+      "장성",
+      "광주송정역",
+      "극락강",
+      "광주"
+    ]
+  },
+  {
+    "id": "itx-jeolla",
+    "name": "ITX-새마을·마음 전라선 (용산~여수엑스포)",
+    "networkId": "itx",
+    "kind": "urban",
+    "color": "#C30E2F",
+    "physicalSegments": [
+      {
+        "upTo": "조치원",
+        "physicalLineId": "gyeongbu-full"
+      },
+      {
+        "upTo": "서대전",
+        "parts": [
+          {
+            "physicalLineId": "gyeongbu-full",
+            "from": "조치원",
+            "to": "대전역"
+          },
+          {
+            "physicalLineId": "honam-full",
+            "from": "대전역",
+            "to": "서대전"
+          }
+        ]
+      },
+      {
+        "upTo": "익산",
+        "physicalLineId": "honam-full"
+      },
+      {
+        "upTo": "여수엑스포",
+        "physicalLineId": "jeolla-full"
+      }
+    ],
+    "stations": [
+      "용산",
+      "영등포",
+      "수원",
+      "평택",
+      "천안",
+      "조치원",
+      "서대전",
+      "계룡",
+      "논산",
+      "익산",
+      "삼례",
+      "전주",
+      "임실",
+      "오수",
+      "남원",
+      "곡성",
+      "구례구",
+      "순천",
+      "여천",
+      "여수엑스포"
+    ]
+  },
+  {
+    "id": "itx-gyeongjeon",
+    "name": "ITX-새마을·마음 경전선 (서울~진주)",
+    "networkId": "itx",
+    "kind": "urban",
+    "color": "#C30E2F",
+    "physicalSegments": [
+      {
+        "upTo": "삼랑진",
+        "physicalLineId": "gyeongbu-full"
+      },
+      {
+        "upTo": "진주",
+        "physicalLineId": "gyeongjeon-full"
+      }
+    ],
+    "stations": [
+      "서울역",
+      "영등포",
+      "수원",
+      "평택",
+      "천안",
+      "조치원",
+      "대전역",
+      "김천",
+      "구미",
+      "대구역",
+      "동대구역",
+      "밀양",
+      "삼랑진",
+      "진영",
+      "창원중앙",
+      "창원",
+      "마산",
+      "함안",
+      "진주"
+    ]
+  },
+  {
+    "id": "itx-janghang",
+    "name": "ITX-마음 장항선 (용산~익산)",
+    "networkId": "itx",
+    "kind": "urban",
+    "color": "#C30E2F",
+    "physicalSegments": [
+      {
+        "upTo": "천안",
+        "physicalLineId": "gyeongbu-full"
+      },
+      {
+        "upTo": "익산",
+        "physicalLineId": "janghang-full"
+      }
+    ],
+    "stations": [
+      "용산",
+      "영등포",
+      "수원",
+      "평택",
+      "천안",
+      "아산",
+      "온양온천",
+      "도고온천",
+      "예산",
+      "삽교",
+      "홍성",
+      "광천",
+      "대천",
+      "웅천",
+      "서천",
+      "장항",
+      "군산",
+      "대야",
+      "익산"
+    ]
+  },
+  {
+    "id": "itx-jungang",
+    "name": "ITX-마음 중앙선 (청량리~부전)",
+    "networkId": "itx",
+    "kind": "urban",
+    "color": "#C30E2F",
+    "physicalSegments": [
+      {
+        "upTo": "경주",
+        "physicalLineId": "jungang-full"
+      },
+      {
+        "upTo": "부전(코레일)",
+        "physicalLineId": "donghae-full"
+      }
+    ],
+    "stations": [
+      "청량리",
+      "덕소",
+      "양평",
+      "용문",
+      "서원주",
+      "원주",
+      "제천",
+      "단양",
+      "풍기",
+      "영주",
+      "안동",
+      "의성",
+      "군위",
+      "영천",
+      "경주",
+      "태화강",
+      "신해운대",
+      "부전(코레일)"
+    ]
+  },
+  {
+    "id": "itx-taebaek",
+    "name": "ITX-마음 태백선 (청량리~동해)",
+    "networkId": "itx",
+    "kind": "urban",
+    "color": "#C30E2F",
+    "physicalSegments": [
+      {
+        "upTo": "제천",
+        "physicalLineId": "jungang-full"
+      },
+      {
+        "upTo": "동백산",
+        "physicalLineId": "taebaek-full"
+      },
+      {
+        "upTo": "동해",
+        "physicalLineId": "yeongdong-full"
+      }
+    ],
+    "stations": [
+      "청량리",
+      "양평",
+      "용문",
+      "원주",
+      "제천",
+      "쌍룡",
+      "영월",
+      "예미",
+      "민둥산",
+      "사북",
+      "고한",
+      "태백",
+      "동백산",
+      "도계",
+      "동해"
+    ]
+  },
+  {
+    "id": "itx-donghae",
+    "name": "ITX-마음 동해선 (부전~강릉)",
+    "networkId": "itx",
+    "kind": "urban",
+    "color": "#C30E2F",
+    "physicalSegments": [
+      {
+        "upTo": "동해",
+        "physicalLineId": "donghae-full"
+      },
+      {
+        "upTo": "강릉",
+        "physicalLineId": "yeongdong-full"
+      }
+    ],
+    "stations": [
+      "부전(코레일)",
+      "신해운대",
+      "태화강",
+      "북울산",
+      "경주",
+      "포항",
+      "월포",
+      "영덕",
+      "영해",
+      "고래불",
+      "후포",
+      "평해",
+      "울진",
+      "죽변",
+      "흥부",
+      "임원",
+      "근덕",
+      "삼척",
+      "동해",
+      "묵호",
+      "정동진",
+      "강릉"
+    ]
+  },
+  {
+    "id": "itx-daegu-donghae",
+    "name": "ITX-새마을·마음 대구·동해선 (동대구~부전)",
+    "networkId": "itx",
+    "kind": "urban",
+    "color": "#C30E2F",
+    "physicalSegments": [
+      {
+        "upTo": "하양",
+        "parts": [
+          {
+            "physicalLineId": "gyeongbu-full",
+            "from": "동대구역",
+            "to": "가천"
+          },
+          {
+            "physicalLineId": "daegu-seon-full",
+            "from": "가천",
+            "to": "하양"
+          }
+        ]
+      },
+      {
+        "upTo": "영천",
+        "physicalLineId": "daegu-seon-full"
+      },
+      {
+        "upTo": "경주",
+        "physicalLineId": "jungang-full"
+      },
+      {
+        "upTo": "부전(코레일)",
+        "physicalLineId": "donghae-full"
+      }
+    ],
+    "stations": [
+      "동대구역",
+      "하양",
+      "영천",
+      "경주",
+      "태화강",
+      "신해운대",
+      "부전(코레일)"
+    ]
+  },
+  {
+    "id": "itx-chungbuk",
+    "name": "ITX-마음 충북선 (대전~제천)",
+    "networkId": "itx",
+    "kind": "urban",
+    "color": "#C30E2F",
+    "physicalSegments": [
+      {
+        "upTo": "조치원",
+        "physicalLineId": "gyeongbu-full"
+      },
+      {
+        "upTo": "제천",
+        "physicalLineId": "chungbuk-full"
+      }
+    ],
+    "stations": [
+      "대전역",
+      "신탄진",
+      "조치원",
+      "청주",
+      "오근장",
+      "청주공항",
+      "증평",
+      "음성",
+      "주덕",
+      "충주",
+      "제천"
+    ]
+  },
+  {
+    "id": "itx-seohae",
+    "name": "ITX-마음 서해선 (서화성~홍성)",
+    "networkId": "itx",
+    "kind": "urban",
+    "color": "#C30E2F",
+    "physicalLineId": "seohae-south-full",
+    "stations": [
+      "서화성",
+      "화성시청",
+      "향남",
+      "안중",
+      "인주",
+      "합덕",
+      "홍성"
+    ]
+  },
+  {
+    "id": "itx-seohae-pyeongtaek",
+    "name": "ITX-마음 서해·평택선 (평택~홍성)",
+    "networkId": "itx",
+    "kind": "urban",
+    "color": "#C30E2F",
+    "physicalSegments": [
+      {
+        "upTo": "안중",
+        "physicalLineId": "pyeongtaek-seon-full"
+      },
+      {
+        "upTo": "홍성",
+        "physicalLineId": "seohae-south-full"
+      }
+    ],
+    "stations": [
+      "평택",
+      "안중",
+      "인주",
+      "합덕",
+      "홍성"
+    ]
+  },
+  {
+    "id": "itx-cheongchun",
+    "name": "ITX-청춘 경춘선 (용산~춘천)",
+    "networkId": "itx",
+    "kind": "urban",
+    "color": "#37B366",
+    "physicalSegments": [
+      {
+        "upTo": "청량리",
+        "physicalLineId": "gw-full"
+      },
+      {
+        "upTo": "상봉",
+        "physicalLineId": "jungang-full"
+      },
+      {
+        "upTo": "퇴계원",
+        "parts": [
+          {
+            "physicalLineId": "jungang-full",
+            "from": "상봉",
+            "to": "망우"
+          },
+          {
+            "physicalLineId": "gyeongchun-full",
+            "from": "망우",
+            "to": "퇴계원"
+          }
+        ]
+      },
+      {
+        "upTo": "춘천",
+        "physicalLineId": "gyeongchun-full"
+      }
+    ],
+    "stations": [
+      "용산",
+      "옥수",
+      "왕십리",
+      "청량리",
+      "상봉",
+      "퇴계원",
+      "사릉",
+      "평내호평",
+      "마석",
+      "청평",
+      "가평",
+      "강촌",
+      "남춘천",
+      "춘천"
+    ]
+  },
+  {
+    "id": "saemaeul-janghang",
+    "name": "새마을호 장항선 (용산~익산)",
+    "networkId": "saemaeul",
+    "kind": "urban",
+    "color": "#C30E2F",
+    "physicalSegments": [
+      {
+        "upTo": "천안",
+        "physicalLineId": "gyeongbu-full"
+      },
+      {
+        "upTo": "익산",
+        "physicalLineId": "janghang-full"
+      }
+    ],
+    "stations": [
+      "용산",
+      "영등포",
+      "수원",
+      "평택",
+      "천안",
+      "아산",
+      "온양온천",
+      "도고온천",
+      "예산",
+      "삽교",
+      "홍성",
+      "광천",
+      "대천",
+      "웅천",
+      "서천",
+      "장항",
+      "군산",
+      "대야",
+      "익산"
+    ]
+  },
+  {
+    "id": "saemaeul-mokpo-boseong",
+    "name": "새마을호 목포보성선 (신보성~목포)",
+    "networkId": "saemaeul",
+    "kind": "urban",
+    "color": "#C30E2F",
+    "physicalSegments": [
+      {
+        "upTo": "임성리",
+        "physicalLineId": "mokpo-boseong-full"
+      },
+      {
+        "upTo": "목포",
+        "physicalLineId": "honam-full"
+      }
+    ],
+    "stations": [
+      "신보성",
+      "장동",
+      "전남장흥",
+      "강진",
+      "해남",
+      "영암",
+      "임성리",
+      "목포"
+    ]
+  },
+  {
+    "id": "mugunghwa-gyeongbu",
+    "name": "무궁화호 경부선 (서울~부산)",
+    "networkId": "mugunghwa",
+    "kind": "urban",
+    "color": "#F55839",
+    "physicalLineId": "gyeongbu-full",
+    "stations": [
+      "서울역",
+      "영등포",
+      "안양",
+      "수원",
+      "오산",
+      "서정리",
+      "평택",
+      "성환",
+      "천안",
+      "전의",
+      "조치원",
+      "부강",
+      "신탄진",
+      "대전역",
+      "옥천",
+      "이원",
+      "지탄",
+      "심천",
+      "영동",
+      "황간",
+      "추풍령",
+      "김천",
+      "구미",
+      "사곡",
+      "약목",
+      "왜관",
+      "신동",
+      "대구역",
+      "동대구역",
+      "경산",
+      "남성현",
+      "청도",
+      "상동(밀양)",
+      "밀양",
+      "삼랑진",
+      "원동",
+      "물금",
+      "화명(경부선)",
+      "구포",
+      "사상",
+      "부산역"
+    ]
+  },
+  {
+    "id": "mugunghwa-honam",
+    "name": "무궁화호 호남선 (용산~목포)",
+    "networkId": "mugunghwa",
+    "kind": "urban",
+    "color": "#F55839",
+    "physicalSegments": [
+      {
+        "upTo": "신탄진",
+        "physicalLineId": "gyeongbu-full"
+      },
+      {
+        "upTo": "서대전",
+        "parts": [
+          {
+            "physicalLineId": "gyeongbu-full",
+            "from": "신탄진",
+            "to": "대전역"
+          },
+          {
+            "physicalLineId": "honam-full",
+            "from": "대전역",
+            "to": "서대전"
+          }
+        ]
+      },
+      {
+        "upTo": "목포",
+        "physicalLineId": "honam-full"
+      }
+    ],
+    "stations": [
+      "용산",
+      "영등포",
+      "안양",
+      "수원",
+      "오산",
+      "서정리",
+      "평택",
+      "성환",
+      "천안",
+      "전의",
+      "조치원",
+      "부강",
+      "신탄진",
+      "서대전",
+      "계룡",
+      "논산",
+      "강경",
+      "함열",
+      "익산",
+      "김제",
+      "신태인",
+      "정읍",
+      "백양사",
+      "장성",
+      "광주송정역",
+      "나주",
+      "다시",
+      "함평",
+      "무안",
+      "몽탄",
+      "일로",
+      "임성리",
+      "목포"
+    ]
+  },
+  {
+    "id": "mugunghwa-gwangju",
+    "name": "무궁화호 호남·광주선 (용산~광주)",
+    "networkId": "mugunghwa",
+    "kind": "urban",
+    "color": "#F55839",
+    "physicalSegments": [
+      {
+        "upTo": "신탄진",
+        "physicalLineId": "gyeongbu-full"
+      },
+      {
+        "upTo": "서대전",
+        "parts": [
+          {
+            "physicalLineId": "gyeongbu-full",
+            "from": "신탄진",
+            "to": "대전역"
+          },
+          {
+            "physicalLineId": "honam-full",
+            "from": "대전역",
+            "to": "서대전"
+          }
+        ]
+      },
+      {
+        "upTo": "광주송정역",
+        "physicalLineId": "honam-full"
+      },
+      {
+        "upTo": "광주",
+        "physicalLineId": "gwangju-seon-full"
+      }
+    ],
+    "stations": [
+      "용산",
+      "영등포",
+      "수원",
+      "평택",
+      "천안",
+      "조치원",
+      "신탄진",
+      "서대전",
+      "계룡",
+      "논산",
+      "강경",
+      "함열",
+      "익산",
+      "김제",
+      "신태인",
+      "정읍",
+      "백양사",
+      "장성",
+      "광주송정역",
+      "극락강",
+      "광주"
+    ]
+  },
+  {
+    "id": "mugunghwa-jeolla",
+    "name": "무궁화호 전라선 (용산~여수엑스포)",
+    "networkId": "mugunghwa",
+    "kind": "urban",
+    "color": "#F55839",
+    "physicalSegments": [
+      {
+        "upTo": "신탄진",
+        "physicalLineId": "gyeongbu-full"
+      },
+      {
+        "upTo": "서대전",
+        "parts": [
+          {
+            "physicalLineId": "gyeongbu-full",
+            "from": "신탄진",
+            "to": "대전역"
+          },
+          {
+            "physicalLineId": "honam-full",
+            "from": "대전역",
+            "to": "서대전"
+          }
+        ]
+      },
+      {
+        "upTo": "익산",
+        "physicalLineId": "honam-full"
+      },
+      {
+        "upTo": "여수엑스포",
+        "physicalLineId": "jeolla-full"
+      }
+    ],
+    "stations": [
+      "용산",
+      "영등포",
+      "수원",
+      "평택",
+      "천안",
+      "조치원",
+      "신탄진",
+      "서대전",
+      "계룡",
+      "논산",
+      "강경",
+      "함열",
+      "익산",
+      "삼례",
+      "전주",
+      "임실",
+      "오수",
+      "남원",
+      "곡성",
+      "구례구",
+      "순천",
+      "율촌",
+      "여천",
+      "여수엑스포"
+    ]
+  },
+  {
+    "id": "mugunghwa-janghang",
+    "name": "무궁화호 장항선 (용산~익산)",
+    "networkId": "mugunghwa",
+    "kind": "urban",
+    "color": "#F55839",
+    "physicalSegments": [
+      {
+        "upTo": "천안",
+        "physicalLineId": "gyeongbu-full"
+      },
+      {
+        "upTo": "익산",
+        "physicalLineId": "janghang-full"
+      }
+    ],
+    "stations": [
+      "용산",
+      "영등포",
+      "수원",
+      "평택",
+      "천안",
+      "아산",
+      "온양온천",
+      "도고온천",
+      "신례원",
+      "예산",
+      "삽교",
+      "홍성",
+      "광천",
+      "청소",
+      "대천",
+      "웅천",
+      "판교(서천)",
+      "서천",
+      "장항",
+      "군산",
+      "대야",
+      "익산"
+    ]
+  },
+  {
+    "id": "mugunghwa-chungbuk",
+    "name": "무궁화호 충북선 (대전~제천·영주)",
+    "networkId": "mugunghwa",
+    "kind": "urban",
+    "color": "#F55839",
+    "physicalSegments": [
+      {
+        "upTo": "조치원",
+        "physicalLineId": "gyeongbu-full"
+      },
+      {
+        "upTo": "제천",
+        "physicalLineId": "chungbuk-full"
+      },
+      {
+        "upTo": "영주",
+        "physicalLineId": "jungang-full"
+      }
+    ],
+    "stations": [
+      "대전역",
+      "신탄진",
+      "부강",
+      "조치원",
+      "청주",
+      "오근장",
+      "청주공항",
+      "증평",
+      "음성",
+      "주덕",
+      "충주",
+      "삼탄",
+      "봉양",
+      "제천",
+      "단양",
+      "풍기",
+      "영주"
+    ]
+  },
+  {
+    "id": "mugunghwa-gyeongjeon",
+    "name": "무궁화호 경전선 (부전~순천~광주송정)",
+    "networkId": "mugunghwa",
+    "kind": "urban",
+    "color": "#F55839",
+    "physicalSegments": [
+      {
+        "upTo": "사상",
+        "parts": [
+          {
+            "physicalLineId": "donghae-full",
+            "from": "부전(코레일)",
+            "to": "범일(코레일)"
+          },
+          {
+            "physicalLineId": "gaya-seon-full",
+            "from": "범일(코레일)",
+            "to": "사상"
+          }
+        ]
+      },
+      {
+        "upTo": "삼랑진",
+        "physicalLineId": "gyeongbu-full"
+      },
+      {
+        "upTo": "광주송정역",
+        "physicalLineId": "gyeongjeon-full"
+      }
+    ],
+    "stations": [
+      "부전(코레일)",
+      "사상",
+      "구포",
+      "화명(경부선)",
+      "물금",
+      "원동",
+      "삼랑진",
+      "한림정",
+      "진영",
+      "창원중앙",
+      "창원",
+      "마산",
+      "중리",
+      "함안",
+      "군북",
+      "반성",
+      "진주",
+      "완사",
+      "북천",
+      "횡천",
+      "하동",
+      "진상",
+      "광양",
+      "순천",
+      "벌교",
+      "조성",
+      "예당",
+      "득량",
+      "보성",
+      "명봉",
+      "이양",
+      "능주",
+      "화순",
+      "효천",
+      "서광주",
+      "광주송정역"
+    ]
+  },
+  {
+    "id": "mugunghwa-taebaek",
+    "name": "무궁화호 태백·영동선 (청량리~동해)",
+    "networkId": "mugunghwa",
+    "kind": "urban",
+    "color": "#F55839",
+    "physicalSegments": [
+      {
+        "upTo": "제천",
+        "physicalLineId": "jungang-full"
+      },
+      {
+        "upTo": "동백산",
+        "physicalLineId": "taebaek-full"
+      },
+      {
+        "upTo": "동해",
+        "physicalLineId": "yeongdong-full"
+      }
+    ],
+    "stations": [
+      "청량리",
+      "덕소",
+      "양평",
+      "용문",
+      "석불",
+      "일신",
+      "양동",
+      "서원주",
+      "원주",
+      "제천",
+      "쌍룡",
+      "영월",
+      "예미",
+      "민둥산",
+      "사북",
+      "고한",
+      "태백",
+      "동백산",
+      "도계",
+      "신기(삼척)",
+      "동해"
+    ]
+  },
+  {
+    "id": "mugunghwa-yeongdong",
+    "name": "무궁화호·누리로 영동선 (영주~강릉)",
+    "networkId": "mugunghwa",
+    "kind": "urban",
+    "color": "#F55839",
+    "physicalLineId": "yeongdong-full",
+    "stations": [
+      "영주",
+      "봉화",
+      "춘양",
+      "임기",
+      "현동",
+      "분천",
+      "양원(봉화)",
+      "승부",
+      "석포",
+      "철암",
+      "동백산",
+      "도계",
+      "신기(삼척)",
+      "동해",
+      "묵호",
+      "정동진",
+      "강릉"
+    ]
+  },
+  {
+    "id": "mugunghwa-gyeongbuk",
+    "name": "무궁화호 경북선 (김천~영주)",
+    "networkId": "mugunghwa",
+    "kind": "urban",
+    "color": "#F55839",
+    "physicalLineId": "gyeongbuk-full",
+    "stations": [
+      "김천",
+      "옥산",
+      "청리",
+      "상주",
+      "함창",
+      "점촌",
+      "용궁",
+      "개포",
+      "예천",
+      "영주"
+    ]
+  },
+  {
+    "id": "mugunghwa-daegu-donghae",
+    "name": "무궁화호 대구·동해선 (동대구~부전)",
+    "networkId": "mugunghwa",
+    "kind": "urban",
+    "color": "#F55839",
+    "physicalSegments": [
+      {
+        "upTo": "하양",
+        "parts": [
+          {
+            "physicalLineId": "gyeongbu-full",
+            "from": "동대구역",
+            "to": "가천"
+          },
+          {
+            "physicalLineId": "daegu-seon-full",
+            "from": "가천",
+            "to": "하양"
+          }
+        ]
+      },
+      {
+        "upTo": "영천",
+        "physicalLineId": "daegu-seon-full"
+      },
+      {
+        "upTo": "경주",
+        "physicalLineId": "jungang-full"
+      },
+      {
+        "upTo": "부전(코레일)",
+        "physicalLineId": "donghae-full"
+      }
+    ],
+    "stations": [
+      "동대구역",
+      "하양",
+      "영천",
+      "아화",
+      "경주",
+      "북울산",
+      "태화강",
+      "남창",
+      "기장",
+      "신해운대",
+      "센텀",
+      "부전(코레일)"
+    ]
+  },
+  {
+    "id": "mugunghwa-donghae",
+    "name": "누리로·무궁화호 동해선 (부전~강릉)",
+    "networkId": "mugunghwa",
+    "kind": "urban",
+    "color": "#F55839",
+    "physicalSegments": [
+      {
+        "upTo": "동해",
+        "physicalLineId": "donghae-full"
+      },
+      {
+        "upTo": "강릉",
+        "physicalLineId": "yeongdong-full"
+      }
+    ],
+    "stations": [
+      "부전(코레일)",
+      "신해운대",
+      "기장",
+      "남창",
+      "태화강",
+      "북울산",
+      "경주",
+      "포항",
+      "월포",
+      "장사",
+      "강구",
+      "영덕",
+      "영해",
+      "고래불",
+      "후포",
+      "평해",
+      "기성",
+      "매화",
+      "울진",
+      "죽변",
+      "흥부",
+      "옥원",
+      "임원",
+      "근덕",
+      "삼척",
+      "동해",
+      "묵호",
+      "정동진",
+      "강릉"
+    ]
+  },
+  {
+    "id": "mugunghwa-mokpo-boseong",
+    "name": "무궁화호 목포보성선 (신보성~목포)",
+    "networkId": "mugunghwa",
+    "kind": "urban",
+    "color": "#F55839",
+    "physicalSegments": [
+      {
+        "upTo": "임성리",
+        "physicalLineId": "mokpo-boseong-full"
+      },
+      {
+        "upTo": "목포",
+        "physicalLineId": "honam-full"
+      }
+    ],
+    "stations": [
+      "신보성",
+      "장동",
+      "전남장흥",
+      "강진",
+      "해남",
+      "영암",
+      "임성리",
+      "목포"
+    ]
+  },
+  {
+    "id": "mugunghwa-gyowoe",
+    "name": "무궁화호 교외선 (대곡~의정부)",
+    "networkId": "mugunghwa",
+    "kind": "urban",
+    "color": "#F55839",
+    "physicalLineId": "gyowoe-seon-full",
+    "stations": [
+      "대곡",
+      "원릉",
+      "일영",
+      "장흥",
+      "송추",
+      "의정부"
     ]
   }
 ]

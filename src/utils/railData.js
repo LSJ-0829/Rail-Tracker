@@ -369,6 +369,16 @@ export function computePhysicalRegistry() {
 // 동해선 부전~태화강 -> 동해선 운행계통 색). 예전 기준(양 끝 역을 둘 다 지나는 아무 노선)은 다른 선로의
 // 노선까지 잡아서, 경부선 대구~동대구가 대구 도시철도 1호선 색으로 칠해지는 식의 오류가 있었다.
 // 그런 운행계통이 없는 구간은 null. 공식 색이 있는 노선은 모든 구간이 자기 색이다.
+const MAINLINE_SERVICE_NETWORK_IDS = new Set(['ktx', 'itx', 'saemaeul', 'mugunghwa']);
+
+function serviceColorPriority(line) {
+  if (!MAINLINE_SERVICE_NETWORK_IDS.has(line.networkId)) return 0; // 도시철도·광역전철 최우선
+  if (line.networkId === 'ktx') return line.id.startsWith('ktx-suseo-') ? 11 : 10; // KTX 파랑 > 수서발 SRT
+  if (line.networkId === 'itx' || line.networkId === 'saemaeul') return 20; // ITX·새마을 빨강
+  if (line.networkId === 'mugunghwa') return 30; // 무궁화 다홍
+  return 40;
+}
+
 const servicesByPhysical = new Map();
 ALL_LINES.forEach((l) => {
   // 관광열차(S-train·바다열차 등)는 운행계통 상징색이 아니라서 제외한다
@@ -379,9 +389,9 @@ ALL_LINES.forEach((l) => {
     servicesByPhysical.get(pid).push(l);
   });
 });
-// 도시철도·광역전철이 고속철도(KTX·SRT)보다 먼저 매칭되도록 정렬해 기존 전철 상징색을 유지한다
+// 도시철도·광역전철 > KTX·SRT > ITX·새마을호 > 무궁화호 순으로 매칭되도록 정렬한다
 servicesByPhysical.forEach((list) => {
-  list.sort((a, b) => (a.networkId === 'ktx' ? 1 : 0) - (b.networkId === 'ktx' ? 1 : 0));
+  list.sort((a, b) => serviceColorPriority(a) - serviceColorPriority(b));
 });
 
 function stopsConsecutively(stations, a, b) {
@@ -391,16 +401,41 @@ function stopsConsecutively(stations, a, b) {
   return false;
 }
 
+// KTX·ITX·새마을·무궁화호처럼 중간 일반역을 무정차 통과하는 간선 운행계통이 특정 물리 노선에서
+// 실제로 지나는 구간 인덱스(stations[i]↔stations[i+1]) 집합을 구해 캐싱한다.
+const servicePhysicalSegmentsCache = new Map();
+function getServicePhysicalSegmentSet(serviceLine, physicalLineId, physicalStations, oneWay = false) {
+  const cacheKey = `${serviceLine.id}::${physicalLineId}`;
+  if (servicePhysicalSegmentsCache.has(cacheKey)) return servicePhysicalSegmentsCache.get(cacheKey);
+  const covered = new Set();
+  const stns = serviceLine.stations || [];
+  if (stns.length >= 2) {
+    const parts = splitTripBySegments(serviceLine, stns[0], stns[stns.length - 1]);
+    parts.forEach((p) => {
+      if (p.physicalLineId !== physicalLineId) return;
+      getTripEdgeIndices(physicalStations, p.from, p.to, oneWay).forEach((idx) => covered.add(idx));
+    });
+  }
+  servicePhysicalSegmentsCache.set(cacheKey, covered);
+  return covered;
+}
+
+const segmentColorsCache = new Map();
 export function getSegmentColors(line) {
   const stations = getPhysicalStations(line);
   const n = Math.max(0, stations.length - 1);
   if (hasOfficialColor(line)) return Array(n).fill(line.color);
+  if (line && segmentColorsCache.has(line.id)) return segmentColorsCache.get(line.id);
   const services = (line.kind === 'physical' && servicesByPhysical.get(line.id)) || [];
+  const oneWay = Boolean(line?.oneWay);
   const out = [];
   for (let i = 0; i < n; i++) {
-    const svc = services.find((l) => stopsConsecutively(l.stations || [], stations[i], stations[i + 1]));
+    const svc = services.find((l) =>
+      getServicePhysicalSegmentSet(l, line.id, stations, oneWay).has(i)
+    );
     out.push(svc ? svc.color : null);
   }
+  if (line && line.id) segmentColorsCache.set(line.id, out);
   return out;
 }
 
@@ -453,8 +488,8 @@ export function getTransferInfo(currentLine) {
   // (예: 수인선(남부) 물리 노선에서 수원역을 볼 때 "수인·분당선"이 family가 같다는 이유로 사라지던 버그)
   const currentFamily = currentLine.kind === 'urban' ? getLineFamily(currentLine) : '';
   const transferMap = {};
-  // 고속철도(KTX·SRT)는 전철 환승 배지가 아니라 여객열차 다이아몬드로 표시되므로 urban 환승 목록에서 제외한다
-  const urbanLines = ALL_LINES.filter((l) => l.kind === 'urban' && l.networkId !== 'ktx');
+  // 고속·일반 간선열차(KTX·SRT·ITX·새마을·무궁화)는 전철 환승 배지가 아니라 여객열차 다이아몬드로 표시되므로 urban 환승 목록에서 제외한다
+  const urbanLines = ALL_LINES.filter((l) => l.kind === 'urban' && !MAINLINE_SERVICE_NETWORK_IDS.has(l.networkId));
 
   currentLine.stations.forEach((st, stIdx) => {
     const connectedUrban = [];
@@ -540,11 +575,11 @@ export function getTransferInfo(currentLine) {
     });
 
     // 여객열차 정차 표시는 "운행계통으로 찾기"(도시철도 kind: 'urban')에서만 보여준다.
-    // "노선으로 찾기"(kind: 'physical', 경부선 등 물리 노선 그 자체)와 고속철도(KTX·SRT)는
+    // "노선으로 찾기"(kind: 'physical', 경부선 등 물리 노선 그 자체)와 간선열차(KTX·ITX·새마을·무궁화)는
     // 그 자체가 여객열차이므로 중복 표시하지 않는다.
     const currentStRegions = getStationRegions(currentLine, stIdx);
     const passengerEntries =
-      currentLine.kind === 'physical' || currentLine.networkId === 'ktx'
+      currentLine.kind === 'physical' || MAINLINE_SERVICE_NETWORK_IDS.has(currentLine.networkId)
         ? []
         : (PASSENGER_STATION_ENTRIES[st] || []).filter((p) => {
             if (p.lineId === currentLine.id) return true;
@@ -601,7 +636,7 @@ function getStationRegions(line, stationIdx) {
     }
     return line.regions || [];
   }
-  if (line.networkId === 'ktx' || line.networkId === 'tourist') return [];
+  if (MAINLINE_SERVICE_NETWORK_IDS.has(line.networkId) || line.networkId === 'tourist') return [];
   return line.networkId ? [line.networkId] : [];
 }
 

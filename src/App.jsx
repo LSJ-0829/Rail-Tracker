@@ -21,6 +21,7 @@ import { useAbroad } from "./hooks/useAbroad";
 import NavBar from "./components/NavBar";
 import Lobby from "./components/Lobby";
 import LineBrowser from "./components/LineBrowser";
+import ServiceBrowser from "./components/ServiceBrowser";
 import ProgressPage from "./components/ProgressPage";
 import LineDetailView from "./components/LineDetailView";
 import RideMap from "./components/RideMap";
@@ -32,6 +33,7 @@ export default function App() {
   const [view, setView] = useState("lobby"); // lobby | physical | service | map | abroad | progress | detail
   const [returnView, setReturnView] = useState("lobby");
   const [selectedLineId, setSelectedLineId] = useState(null);
+  const [selectedNetworkId, setSelectedNetworkId] = useState(null);
   // 상단 바를 누를 때마다 바뀌는 값. 해외 화면처럼 안에 상세 화면을 가진 페이지를 처음 상태(목록)로 되돌린다.
   const [navKey, setNavKey] = useState(0);
 
@@ -58,7 +60,7 @@ export default function App() {
   // 화면이 바뀌면 맨 위에서 시작
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [view, selectedLineId]);
+  }, [view, selectedLineId, selectedNetworkId]);
 
   if (!loaded) {
     return <div className="min-h-screen flex items-center justify-center text-sub text-[15px]">불러오는 중...</div>;
@@ -66,6 +68,7 @@ export default function App() {
 
   const navigate = (next) => {
     setSelectedLineId(null);
+    setSelectedNetworkId(null);
     setNavKey((k) => k + 1);
     setView(next);
   };
@@ -81,6 +84,8 @@ export default function App() {
     setView(returnView === "detail" ? "lobby" : returnView);
   };
 
+  const activeServiceNetwork = SERVICE_NETWORKS.find((n) => n.id === selectedNetworkId);
+
   let page;
   if (view === "lobby") {
     page = <Lobby overallStats={overallStats} startDate={startDate} abroadCount={abroad.countries.filter((c) => (c.rides || []).length > 0).length} onEnter={navigate} />;
@@ -94,7 +99,7 @@ export default function App() {
     page = (
       <LineBrowser
         title="노선"
-        subtitle="실제 선로 기준 전체 구간이에요. 일반열차(ITX·무궁화호 등)나 개별 연결선 구간은 여기서도 기록할 수 있어요."
+        subtitle="실제 선로 기준 전체 구간이에요. 개별 지선이나 연결선 구간은 여기서도 바로 기록할 수 있어요."
         flatLines={physicalLineList}
         visited={visited}
         trips={trips}
@@ -103,10 +108,10 @@ export default function App() {
     );
   } else if (view === "service") {
     page = (
-      <LineBrowser
-        title="운행계통"
-        subtitle="1호선·2호선·KTX·SRT처럼 도시철도·광역전철·고속철도 운행계통 기준이에요. 노선 간 연결선도 자동으로 함께 기록돼요."
-        groups={SERVICE_NETWORKS}
+      <ServiceBrowser
+        networks={SERVICE_NETWORKS}
+        selectedNetworkId={selectedNetworkId}
+        onSelectNetwork={setSelectedNetworkId}
         visited={visited}
         trips={trips}
         onSelectLine={selectLine}
@@ -126,7 +131,13 @@ export default function App() {
         resetAll={resetAll}
         onBack={backFromDetail}
         backLabel={
-          returnView === "progress" ? "완주 현황" : returnView === "service" ? "운행계통" : returnView === "map" ? "지도" : "노선"
+          returnView === "progress"
+            ? "완주 현황"
+            : returnView === "service"
+              ? activeServiceNetwork?.name || "운행계통"
+              : returnView === "map"
+                ? "지도"
+                : "노선"
         }
       />
     );
