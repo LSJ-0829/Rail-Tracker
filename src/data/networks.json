@@ -59,7 +59,7 @@
     "id": "saemaeul",
     "name": "새마을호",
     "subtitle": "장항선 · 목포보성선 새마을호",
-    "logo": "logos/saemaeul.png",
+    "logo": "logos/saemaeul.svg",
     "accent": "#5288F5",
     "tier": "rail"
   },
@@ -67,7 +67,7 @@
     "id": "mugunghwa",
     "name": "무궁화호",
     "subtitle": "전국 간선 · 지선 무궁화호 · 누리로",
-    "logo": "logos/mugunghwa.png",
+    "logo": "logos/mugunghwa.svg",
     "accent": "#E06040",
     "tier": "rail"
   },

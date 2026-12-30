@@ -49,7 +49,7 @@ export default function Lobby({ overallStats, startDate, abroadCount = 0, onEnte
       </section>
 
       {/* 찾아보기 타일 */}
-      <section className="max-w-[980px] mx-auto px-3 sm:px-6 py-4 sm:py-6 grid sm:grid-cols-2 gap-3.5">
+      <section className="max-w-[980px] mx-auto px-4 sm:px-6 py-4 sm:py-6 grid sm:grid-cols-2 gap-3.5">
         <button
           onClick={() => onEnter("service")}
           className="card text-center px-8 pt-12 pb-10 min-h-[320px] flex flex-col items-center transition hover:border-black/[0.14] hover:bg-[#fafafc] active:scale-[0.985]"
@@ -137,7 +137,7 @@ export default function Lobby({ overallStats, startDate, abroadCount = 0, onEnte
         </button>
       </section>
 
-      <footer className="max-w-[980px] mx-auto px-5 sm:px-6 pt-6 pb-12 text-[12px] leading-relaxed text-sub">
+      <footer className="max-w-[980px] mx-auto px-4 sm:px-6 pt-6 pb-12 text-[12px] leading-relaxed text-sub">
         모든 기록은 이 기기의 브라우저에만 저장돼요. 기기를 바꾸면 기록이 옮겨지지 않아요.
       </footer>
     </main>

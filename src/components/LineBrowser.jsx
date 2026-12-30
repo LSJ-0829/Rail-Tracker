@@ -25,7 +25,7 @@ function LineRow({ line, visited, trips, onSelectLine }) {
         <span className="block text-[17px] text-ink truncate">{displayLineName(line)}</span>
         <span className="block text-[13px] text-sub truncate">{st.totalStations}개 역</span>
       </span>
-      <span className={`text-[17px] tabular-nums shrink-0 ${pct > 0 ? "text-ink font-medium" : "text-sub"}`}>{pct}%</span>
+      <span className={`text-[17px] tabular-nums shrink-0 ${pct > 0 ? "text-ink font-semibold" : "text-sub"}`}>{pct}%</span>
       <Chevron className="text-[#c7c7cc] ml-0.5" />
     </button>
   );
@@ -58,7 +58,7 @@ export default function LineBrowser({ title, subtitle, logo, flatLines, groups, 
   const empty = (filteredFlat && filteredFlat.length === 0) || (filteredGroups && filteredGroups.length === 0);
 
   return (
-    <main className="max-w-[720px] mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-16">
+    <main className={`max-w-[720px] mx-auto px-4 sm:px-6 pb-16 ${onBack ? "pt-6 sm:pt-8" : "pt-10 sm:pt-14"}`}>
       {onBack && <BackButton label={backLabel} onClick={onBack} />}
       <div className="flex items-center gap-4 flex-wrap mb-2">
         {logo && (
@@ -83,6 +83,16 @@ export default function LineBrowser({ title, subtitle, logo, flatLines, groups, 
           placeholder="노선 이름 또는 역 이름"
           className="search-pill"
         />
+        {q && (
+          <button
+            type="button"
+            onClick={() => setQuery("")}
+            aria-label="검색어 지우기"
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#e8e8ed] text-sub text-[12px] flex items-center justify-center hover:bg-[#d2d2d7]"
+          >
+            ✕
+          </button>
+        )}
       </div>
 
       {filteredFlat && filteredFlat.length > 0 && (

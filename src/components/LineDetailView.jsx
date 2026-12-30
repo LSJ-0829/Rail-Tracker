@@ -26,6 +26,7 @@ export default function LineDetailView({
   onDeleteTrip,
   onBack,
   backLabel,
+  sharingNames,
   sharingNote,
   footnote,
   resetLabel,
@@ -36,7 +37,10 @@ export default function LineDetailView({
   simpleLegend = false,
 }) {
   const [confirmReset, setConfirmReset] = useState(false);
+  const [expandSharing, setExpandSharing] = useState(false);
   const pct = st.totalSegments ? Math.round((st.riddenSegments / st.totalSegments) * 100) : 0;
+  const sharedList = sharingNames && sharingNames.length > 0 ? sharingNames : null;
+  const hasManyShared = sharedList && sharedList.length > 4;
 
   return (
     <main className="max-w-[980px] mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16">
@@ -49,13 +53,37 @@ export default function LineDetailView({
       {line.note && <p className="text-[15px] text-sub leading-relaxed max-w-[720px] mb-1">{line.note}</p>}
       {!hasOfficialColor(line) && <p className="text-[13px] text-sub">공식 노선색 없음</p>}
 
-      <div className="grid grid-cols-3 gap-3 mt-7 mb-3">
+      <div className="grid grid-cols-3 gap-3.5 mt-7 mb-3.5">
         <DetailStat label="구간 완주" value={`${pct}%`} />
         <DetailStat label="완주 구간" value={`${st.riddenSegments}/${st.totalSegments}`} />
         <DetailStat label="방문한 역" value={`${st.visitedStations}/${st.totalStations}`} />
       </div>
 
-      {sharingNote && <p className="card px-5 py-4 text-[15px] text-ink/80 leading-relaxed mb-3">{sharingNote}</p>}
+      {sharedList ? (
+        <div className="card px-5 py-3.5 text-[14px] text-ink/80 leading-relaxed mb-3.5">
+          <div className="flex items-baseline justify-between gap-3 flex-wrap">
+            <p className="flex-1 min-w-0">
+              <span className="font-medium text-ink">선로 공유</span>
+              {" · "}
+              {expandSharing || !hasManyShared
+                ? sharedList.join(", ")
+                : `${sharedList.slice(0, 3).join(", ")} 외 ${sharedList.length - 3}개 노선`}
+              {" — 겹치는 구간 기록이 자동으로 반영돼요."}
+            </p>
+            {hasManyShared && (
+              <button
+                type="button"
+                onClick={() => setExpandSharing((v) => !v)}
+                className="text-[13px] text-link font-medium shrink-0 hover:opacity-75 transition"
+              >
+                {expandSharing ? "접기" : `전체 ${sharedList.length}개 보기`}
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        sharingNote && <p className="card px-5 py-3.5 text-[14px] text-ink/80 leading-relaxed mb-3.5">{sharingNote}</p>
+      )}
 
       <LineDiagram
         line={line}
@@ -87,7 +115,7 @@ export default function LineDetailView({
         <span>역을 누르면 방문 표시가 바뀌어요.</span>
       </div>
 
-      <section className="max-w-[720px] mb-12">
+      <section className="mb-12">
         <h2 className="headline text-[28px] mb-4 px-1">구간 기록 추가</h2>
         <TripForm
           stations={stations}
@@ -97,14 +125,14 @@ export default function LineDetailView({
         />
       </section>
 
-      <section className="max-w-[720px] mb-14">
+      <section className="mb-14">
         <h2 className="headline text-[28px] mb-4 px-1">
-          기록된 구간 <span className="text-sub font-normal">{lineTrips.length}</span>
+          기록된 구간 <span className="text-sub font-normal tabular-nums">{lineTrips.length}</span>
         </h2>
         <TripList physicalStations={stations} lineTrips={lineTrips} onDelete={onDeleteTrip} oneWay={Boolean(line.oneWay)} />
       </section>
 
-      <footer className="max-w-[720px] border-t border-hair pt-5 text-[12px] text-sub leading-relaxed space-y-3">
+      <footer className="border-t border-hair pt-5 text-[12px] text-sub leading-relaxed space-y-3">
         <p>{footnote}</p>
         <p>
           {!confirmReset ? (
