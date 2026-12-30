@@ -25,6 +25,17 @@ const PASSENGER_PHYSICAL_LINE_IDS = new Set([
   'seohae-south-full'
 ]);
 
+// 데이터베이스(lines.json)에서는 광역전철 운행계통과 물리 노선(국철)을 구별하려고
+// '코레일 동해선'처럼 구분 이름을 두되, 화면에는 사용자에게 익숙한 '동해선'으로 표시한다.
+const DISPLAY_LINE_NAME_OVERRIDES = {
+  '코레일 동해선': '동해선',
+};
+
+export function displayLineName(lineOrName) {
+  const name = typeof lineOrName === 'string' ? lineOrName : lineOrName?.name || '';
+  return DISPLAY_LINE_NAME_OVERRIDES[name] || name;
+}
+
 // 역 이름 -> [{ lineId, lineName, stationIdx }] 목록. 위치(stationIdx)를 함께 저장해두는 이유는
 // 여객 표시(hasPassenger)도 지역이 서로 다른 동명이역을 걸러내려면 그 역이 물리 노선 상 정확히
 // 어디에 있는지를 알아야 지역(getStationRegions)을 계산할 수 있기 때문.
@@ -44,7 +55,7 @@ ALL_LINES.forEach((l) => {
       if (!PASSENGER_STATION_ENTRIES[st]) {
         PASSENGER_STATION_ENTRIES[st] = [];
       }
-      PASSENGER_STATION_ENTRIES[st].push({ lineId: l.id, lineName: l.name, stationIdx: fullStations.indexOf(st) });
+      PASSENGER_STATION_ENTRIES[st].push({ lineId: l.id, lineName: displayLineName(l.name), stationIdx: fullStations.indexOf(st) });
     });
   }
 });
@@ -102,6 +113,19 @@ const DISPLAY_NAME_OVERRIDES = {
   '중앙로(대전)': '중앙로',
   '증산(부산)': '증산',
   '화정(광주)': '화정',
+  // 2026-12 전수조사: 같은 도시 내에서도 물리적으로 떨어져 환승 통로가 없는 동명이역 분리
+  '가야(코레일)': '가야',
+  '곡성(기차마을)': '곡성',
+  '동래(동해선)': '동래',
+  '범일(코레일)': '범일',
+  '부산진(코레일)': '부산진',
+  '부전(부산1호선)': '부전',
+  '부전(코레일)': '부전',
+  '송정(블루라인)': '송정',
+  '신기(양산)': '신기',
+  '신촌(경의선)': '신촌',
+  '주례(코레일)': '주례',
+  '화명(경부선)': '화명',
 };
 
 export function displayStationName(name) {
@@ -550,6 +574,7 @@ function getLineFamily(line) {
 }
 
 function simplifyLineName(name, currentLineId, targetLineId, isBranchJunction) {
+  const disp = displayLineName(name);
   if (isBranchJunction) {
     if (targetLineId === 's2b1') return '2호선 성수지선';
     if (targetLineId === 's2b2') return '2호선 신정지선';
@@ -558,16 +583,16 @@ function simplifyLineName(name, currentLineId, targetLineId, isBranchJunction) {
     if (targetLineId === 'gwangmyeong-shuttle') return '1호선 광명셔틀';
   }
 
-  if (name.startsWith('1호선')) return '1호선';
-  if (name.startsWith('2호선')) return '2호선';
-  if (name.startsWith('3호선')) return '3호선';
-  if (name.startsWith('4호선')) return '4호선';
-  if (name.startsWith('5호선')) return '5호선';
-  if (name.startsWith('6호선')) return '6호선';
-  if (name.startsWith('7호선')) return '7호선';
-  if (name.startsWith('8호선')) return '8호선';
-  if (name.startsWith('9호선')) return '9호선';
-  return name;
+  if (disp.startsWith('1호선')) return '1호선';
+  if (disp.startsWith('2호선')) return '2호선';
+  if (disp.startsWith('3호선')) return '3호선';
+  if (disp.startsWith('4호선')) return '4호선';
+  if (disp.startsWith('5호선')) return '5호선';
+  if (disp.startsWith('6호선')) return '6호선';
+  if (disp.startsWith('7호선')) return '7호선';
+  if (disp.startsWith('8호선')) return '8호선';
+  if (disp.startsWith('9호선')) return '9호선';
+  return disp;
 }
 
 export function splitTripBySegments(line, from, to) {

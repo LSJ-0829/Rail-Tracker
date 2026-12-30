@@ -8,6 +8,7 @@ import {
   deriveRiddenEdges,
   derivedPhysicalSegments,
   computePhysicalRegistry,
+  displayLineName,
   getPhysicalStations,
   getPhysicalLineList,
   getStationStyles,
@@ -166,7 +167,7 @@ function LineDetail({
     return (trips[pid] || []).map((t) => ({
       ...t,
       _pid: pid,
-      _pidName: pidLine?.name || pid,
+      _pidName: pidLine ? displayLineName(pidLine) : pid,
       _pidStations: getPhysicalStations(pidLine),
     }));
   });
@@ -200,7 +201,7 @@ function LineDetail({
       backLabel={backLabel}
       sharingNote={
         sharingLines.length > 0 &&
-        `이 노선은 ${sharingLines.map((l) => l.name).join(", ")}와(과) 같은 선로를 써서 구간 기록이 자동으로 공유돼요. 예를 들어 무궁화호로 탄 구간도 여기에 반영돼요.`
+        `이 노선은 ${Array.from(new Set(sharingLines.map((l) => displayLineName(l)))).join(", ")}와(과) 같은 선로를 써서 구간 기록이 자동으로 공유돼요. 예를 들어 무궁화호로 탄 구간도 여기에 반영돼요.`
       }
       footnote="구간 완주는 노선별로 입력한 출발역·도착역·날짜 기록으로 자동 계산돼요. 같은 선로를 쓰는 노선(예: 1호선 경부선 구간과 경부선)은 기록이 자동으로 공유되고, 4호선·3호선·5호선처럼 여러 노선에 걸친 운행계통은 기록할 때 노선별로 나눠 저장돼요. 모든 기록은 이 브라우저에만 저장돼요."
       resetLabel="전체 기록 초기화…"

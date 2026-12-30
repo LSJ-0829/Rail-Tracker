@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { hasOfficialColor } from "../utils/railData";
+import { displayLineName, hasOfficialColor } from "../utils/railData";
 import BackButton from "./BackButton";
 import { LineSwatch } from "./LineBrowser";
 import LineDiagram from "./LineDiagram";
@@ -44,7 +44,7 @@ export default function LineDetailView({
 
       <div className="flex items-center gap-3 mb-2">
         <LineSwatch line={line} size={16} />
-        <h1 className="headline text-[34px] sm:text-[48px] leading-tight">{line.name}</h1>
+        <h1 className="headline text-[34px] sm:text-[48px] leading-tight">{displayLineName(line)}</h1>
       </div>
       {line.note && <p className="text-[15px] text-sub leading-relaxed max-w-[720px] mb-1">{line.note}</p>}
       {!hasOfficialColor(line) && <p className="text-[13px] text-sub">공식 노선색 없음</p>}

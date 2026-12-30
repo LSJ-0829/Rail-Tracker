@@ -14,9 +14,10 @@ import osmium
 pbf, out_dir = sys.argv[1:3]
 
 RAIL_TYPES = {"rail", "subway", "light_rail", "monorail", "narrow_gauge", "tram", "funicular",
-              "disused", "abandoned", "preserved"}
-WAY_TAGS = ("railway", "service", "usage", "highspeed", "name", "name:ko", "tunnel", "bridge")
+              "miniature", "disused", "abandoned", "preserved"}
+WAY_TAGS = ("railway", "service", "usage", "highspeed", "name", "name:ko", "operator", "network", "line", "tunnel", "bridge")
 TIER2_RAILWAY = {"yard", "signal_box", "stop", "tram_stop", "junction", "halt", "station", "service_station"}
+FILTER_KEYS = ("railway", "public_transport", "station", "disused:railway", "construction:railway", "railway:ref")
 
 
 def is_tier1(t):
@@ -39,43 +40,50 @@ def is_tier2(t):
     )
 
 
-class Handler(osmium.SimpleHandler):
-    def __init__(self):
-        super().__init__()
-        self.tier1, self.tier2, self.ways, self.nodes = [], [], [], {}
+tier1, tier2, ways, nodes = [], [], [], {}
 
-    def _station(self, tags, lat, lon):
-        t = dict(tags)
-        if is_tier1(t):
-            self.tier1.append({"lat": lat, "lon": lon, "tags": t})
-        if is_tier2(t):
-            self.tier2.append({"lat": lat, "lon": lon, "tags": t})
 
-    def node(self, n):
-        if len(n.tags) and n.location.valid():
-            self._station(n.tags, n.location.lat, n.location.lon)
+def record_station(tags, lat, lon):
+    t = dict(tags)
+    if is_tier1(t):
+        tier1.append({"lat": lat, "lon": lon, "tags": t})
+    if is_tier2(t):
+        tier2.append({"lat": lat, "lon": lon, "tags": t})
 
-    def way(self, w):
-        tags = w.tags
+
+fp = (
+    osmium.FileProcessor(pbf)
+    .with_locations()
+    .with_filter(osmium.filter.EntityFilter(osmium.osm.NODE | osmium.osm.WAY))
+    .with_filter(osmium.filter.KeyFilter(*FILTER_KEYS))
+)
+
+for obj in fp:
+    if obj.is_node():
+        if obj.location.valid():
+            record_station(obj.tags, obj.location.lat, obj.location.lon)
+    elif obj.is_way():
+        tags = obj.tags
+        is_rail = tags.get("railway") in RAIL_TYPES
+        is_st = is_tier1(tags) or is_tier2(tags)
+        if not is_rail and not is_st:
+            continue
         try:
-            locs = [(nd.ref, nd.location.lat, nd.location.lon) for nd in w.nodes if nd.location.valid()]
+            locs = [(nd.ref, nd.location.lat, nd.location.lon) for nd in obj.nodes if nd.location.valid()]
         except osmium.InvalidLocationError:
-            return
+            continue
         if not locs:
-            return
-        if tags.get("railway") in RAIL_TYPES:
+            continue
+        if is_rail:
             for ref, lat, lon in locs:
-                self.nodes[ref] = (round(lat, 6), round(lon, 6))
-            self.ways.append({"nodes": [r for r, _, _ in locs], "tags": {k: tags[k] for k in WAY_TAGS if k in tags}})
-        if len(tags):
+                nodes[ref] = (round(lat, 6), round(lon, 6))
+            ways.append({"nodes": [r for r, _, _ in locs], "tags": {k: tags[k] for k in WAY_TAGS if k in tags}})
+        if is_st:
             lat = sum(x[1] for x in locs) / len(locs)
             lon = sum(x[2] for x in locs) / len(locs)
-            self._station(tags, lat, lon)
+            record_station(tags, lat, lon)
 
-
-h = Handler()
-h.apply_file(pbf, locations=True)
-json.dump({"elements": h.tier1}, open(f"{out_dir}/osm.json", "w"), ensure_ascii=False)
-json.dump({"elements": h.tier2}, open(f"{out_dir}/tier2.json", "w"), ensure_ascii=False)
-json.dump({"nodes": h.nodes, "ways": h.ways}, open(f"{out_dir}/rail.json", "w"), ensure_ascii=False)
-print(f"tier1 {len(h.tier1)}, tier2 {len(h.tier2)}, rail ways {len(h.ways)}, rail nodes {len(h.nodes)}")
+json.dump({"elements": tier1}, open(f"{out_dir}/osm.json", "w"), ensure_ascii=False)
+json.dump({"elements": tier2}, open(f"{out_dir}/tier2.json", "w"), ensure_ascii=False)
+json.dump({"nodes": nodes, "ways": ways}, open(f"{out_dir}/rail.json", "w"), ensure_ascii=False)
+print(f"tier1 {len(tier1)}, tier2 {len(tier2)}, rail ways {len(ways)}, rail nodes {len(nodes)}")
