@@ -49,6 +49,27 @@
             "stations": ["12th & Imperial", "Gaslamp Quarter", "Convention Center", "Seaport Village", "Santa Fe Depot", "County Center / Little Italy", "Middletown", "Washington Street", "Old Town", "Morena / Linda Vista", "Fashion Valley", "Hazard Center", "Mission Valley Center", "Rio Vista", "Fenton Parkway", "Stadium", "Mission San Diego", "Grantville", "SDSU", "UC San Diego Health East", "70th Street", "Grossmont", "Amaya Drive", "El Cajon"]
           }
         ]
+      },
+      {
+        "id": "disneyland-resort",
+        "name": "디즈니랜드 리조트",
+        "aliases": ["Disneyland Resort", "Disneyland", "Disneyland Park", "Disneyland California", "디즈니랜드", "디즈니랜드 파크", "디즈니랜드 캘리포니아", "캘리포니아 디즈니랜드", "애너하임 디즈니랜드"],
+        "lines": [
+          {
+            "id": "monorail",
+            "name": "디즈니랜드 모노레일",
+            "aliases": ["Disneyland Monorail", "Disneyland Monorail System", "Monorail", "모노레일", "디즈니랜드 모노레일 시스템"],
+            "note": "Disneyland Monorail · 캘리포니아 애너하임 디즈니랜드 리조트 모노레일 (약 4km, 1959년 개통)",
+            "stations": ["Tomorrowland", "Downtown Disney District"]
+          },
+          {
+            "id": "railroad",
+            "name": "디즈니랜드 레일로드",
+            "aliases": ["Disneyland Railroad", "DRR", "DLRR", "Santa Fe & Disneyland Railroad", "디즈니랜드 철도", "디즈니랜드 증기기관차", "증기기관차"],
+            "note": "Disneyland Railroad · 디즈니랜드 파크 외곽을 시계 방향으로 도는 협궤 증기기관차 순환선 (약 1.9km, 1955년 개통)",
+            "stations": ["Main Street, U.S.A.", "New Orleans Square", "Mickey's Toontown", "Tomorrowland", "Main Street, U.S.A."]
+          }
+        ]
       }
     ]
   },
