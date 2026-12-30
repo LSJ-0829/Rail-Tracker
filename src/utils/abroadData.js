@@ -1,5 +1,5 @@
 import countriesData from "../data/abroadRail.json";
-import { deriveRiddenEdges, isEdgeRidden, displayColor } from "./railData";
+import { deriveRiddenEdges, isEdgeRidden, displayColor, edgeKey, isCircularStations } from "./railData";
 
 // 데이터 구조: 나라 > companies(회사) > lines(노선) > stations(역 순서)
 
@@ -30,7 +30,8 @@ function resolveRide(country, ride) {
   if (lines.length !== 1) return null;
   const from = lines[0].stations.find((s) => norm(s) === norm(ride.from));
   const to = lines[0].stations.find((s) => norm(s) === norm(ride.to));
-  return from && to && from !== to ? { ...ride, from, to, lineId: lines[0].id } : null;
+  const ok = from && to && (from !== to || isCircularStations(lines[0].stations));
+  return ok ? { ...ride, from, to, lineId: lines[0].id } : null;
 }
 
 const linePairs = (line) => line.stations.slice(1).map((s, i) => [line.stations[i], s]);
@@ -67,9 +68,10 @@ export function buildAbroad(records) {
       });
       const all = new Set();
       company.lines.forEach((line) => {
-        linePairs(line).forEach(([a, b]) => all.add([a, b].sort().join("|")));
+        const oneWay = Boolean(line.oneWay);
+        linePairs(line).forEach(([a, b]) => all.add(edgeKey(a, b, oneWay)));
         trips[line.id] = linePairs(line)
-          .filter(([a, b]) => isEdgeRidden(ridden, a, b))
+          .filter(([a, b]) => isEdgeRidden(ridden, a, b, oneWay))
           .map(([from, to]) => ({ from, to }));
       });
       return { ...company, done: ridden.size, total: all.size };
@@ -89,14 +91,18 @@ export function ridesForLine(line, company, rides) {
     const rideLine = company.lines.find((l) => l.id === ride.lineId);
     if (!rideLine) return [];
     const edges = deriveRiddenEdges(rideLine, { [rideLine.id]: [ride] });
-    if (rideLine.id !== line.id && !linePairs(line).some(([a, b]) => isEdgeRidden(edges, a, b))) return [];
-    return [{ ...ride, _pidName: rideLine.name, _pidStations: rideLine.stations }];
+    const oneWay = Boolean(line.oneWay);
+    if (rideLine.id !== line.id && !linePairs(line).some(([a, b]) => isEdgeRidden(edges, a, b, oneWay))) return [];
+    return [{ ...ride, _pidName: rideLine.name, _pidStations: rideLine.stations, _pidOneWay: Boolean(rideLine.oneWay) }];
   });
 }
 
 export function sharingLines(line, company) {
-  const mine = new Set(linePairs(line).map((p) => [...p].sort().join("|")));
-  return company.lines.filter((l) => l.id !== line.id && linePairs(l).some((p) => mine.has([...p].sort().join("|"))));
+  const oneWay = Boolean(line.oneWay);
+  const mine = new Set(linePairs(line).map(([a, b]) => edgeKey(a, b, oneWay)));
+  return company.lines.filter(
+    (l) => l.id !== line.id && linePairs(l).some(([a, b]) => mine.has(edgeKey(a, b, Boolean(l.oneWay))))
+  );
 }
 
 /** 같은 회사의 다른 노선과 만나는 역. 국내 getTransferInfo와 같은 모양. */

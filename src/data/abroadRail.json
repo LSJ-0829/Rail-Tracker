@@ -59,15 +59,17 @@
             "id": "monorail",
             "name": "디즈니랜드 모노레일",
             "aliases": ["Disneyland Monorail", "Disneyland Monorail System", "Monorail", "모노레일", "디즈니랜드 모노레일 시스템"],
-            "note": "Disneyland Monorail · 캘리포니아 애너하임 디즈니랜드 리조트 모노레일 (약 4km, 1959년 개통)",
-            "stations": ["Tomorrowland", "Downtown Disney District"]
+            "oneWay": true,
+            "note": "Disneyland Monorail · 캘리포니아 애너하임 디즈니랜드 리조트 단방향 시계 방향 순환 모노레일 (Tomorrowland → Harbor Blvd·Disney California Adventure·Grand Californian 경유 → Downtown Disney District → Esplanade·Matterhorn 상공 경유 → Tomorrowland, 약 3.7km, 1959년 개통)",
+            "stations": ["Tomorrowland (Monorail)", "Downtown Disney District", "Tomorrowland (Monorail)"]
           },
           {
             "id": "railroad",
             "name": "디즈니랜드 레일로드",
             "aliases": ["Disneyland Railroad", "DRR", "DLRR", "Santa Fe & Disneyland Railroad", "디즈니랜드 철도", "디즈니랜드 증기기관차", "증기기관차"],
-            "note": "Disneyland Railroad · 디즈니랜드 파크 외곽을 시계 방향으로 도는 협궤 증기기관차 순환선 (약 1.9km, 1955년 개통)",
-            "stations": ["Main Street, U.S.A.", "New Orleans Square", "Mickey's Toontown", "Tomorrowland", "Main Street, U.S.A."]
+            "oneWay": true,
+            "note": "Disneyland Railroad · 디즈니랜드 파크 외곽을 단방향 시계 방향으로 도는 협궤 증기기관차 순환선 (약 1.9km, 1955년 개통)",
+            "stations": ["Main Street, U.S.A.", "New Orleans Square", "Mickey's Toontown", "Tomorrowland (Railroad)", "Main Street, U.S.A."]
           }
         ]
       }

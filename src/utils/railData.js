@@ -155,32 +155,53 @@ export function getPhysicalLineList() {
 
 // 배열 첫 역과 마지막 역 이름이 같으면 순환선으로 본다(서울 2호선처럼 순환 구간을 표현하려고
 // 첫 역을 배열 끝에 한 번 더 등록해둔 경우).
-function isCircularStations(stations) {
-  return stations.length > 1 && stations[0] === stations[stations.length - 1];
+export function isCircularStations(stations) {
+  return Array.isArray(stations) && stations.length > 2 && stations[0] === stations[stations.length - 1];
 }
 
-function edgeKey(a, b) {
+export function edgeKey(a, b, oneWay = false) {
+  if (oneWay) return `${a}>${b}`;
   return a < b ? `${a}|${b}` : `${b}|${a}`;
 }
 
 // from~to 트립 하나가 실제로 지나는 구간(인접 역 인덱스 쌍, i는 stations[i]↔stations[i+1] 구간을 뜻함)을
-// 반환한다. 순환선은 배열 인덱스로 바로 이어지는 정방향 구간과, 배열 끝~처음 경계(중복 등록된 역)를
-// 넘어가는 반대편 구간 중 하나가 진짜 탄 경로인지 from/to 이름만으로는 구분할 수 없다. 방향을 사용자가
-// 따로 표시하지 않으므로, 실제로 더 짧은 쪽(예: 을지로입구→홍대입구는 강남 방면이 아니라 시청 방면)을
-// 탄 것으로 가정한다. (예전에는 이 계산이 아예 없어서 순환선에서 항상 정방향=먼 쪽 구간으로 등록됐음)
-function getTripEdgeIndices(stations, from, to) {
+// 반환한다.
+// - 순환선에서 출발역과 도착역이 같으면(같은 역 승·하차) 한 바퀴 전체 구간을 완주한 것으로 취급한다.
+// - 단방향 순환선(oneWay: true)은 배열 순서(정해진 운행 방향)대로만 이동한다.
+// - 양방향 순환선은 방향을 따로 입력하지 않으므로 더 짧은 쪽 구간을 탄 것으로 가정한다.
+function getTripEdgeIndices(stations, from, to, oneWay = false) {
   const i1 = stations.indexOf(from);
   const i2 = stations.indexOf(to);
-  if (i1 === -1 || i2 === -1 || i1 === i2) return [];
+  if (i1 === -1 || i2 === -1) return [];
+
+  const circular = isCircularStations(stations);
+  const lastIdx = stations.length - 1;
+
+  if (i1 === i2) {
+    if (!circular) return [];
+    const full = [];
+    for (let i = 0; i < lastIdx; i++) full.push(i);
+    return full;
+  }
+
+  if (circular && oneWay) {
+    const path = [];
+    if (i1 < i2) {
+      for (let i = i1; i < i2; i++) path.push(i);
+    } else {
+      for (let i = i1; i < lastIdx; i++) path.push(i);
+      for (let i = 0; i < i2; i++) path.push(i);
+    }
+    return path;
+  }
 
   const lo = Math.min(i1, i2);
   const hi = Math.max(i1, i2);
   const forward = [];
   for (let i = lo; i < hi; i++) forward.push(i);
 
-  if (!isCircularStations(stations)) return forward;
+  if (!circular) return forward;
 
-  const lastIdx = stations.length - 1;
   const wrap = [];
   for (let i = hi; i < lastIdx; i++) wrap.push(i);
   for (let i = 0; i < lo; i++) wrap.push(i);
@@ -191,44 +212,47 @@ function getTripEdgeIndices(stations, from, to) {
 // 노선(서비스/물리 노선 모두)에서 실제로 탄 구간(인접 역 이름 쌍)의 집합을 구한다. 트립 하나하나를
 // 독립적으로 구간화하고 그 이름 쌍만 모으므로("A~B 탔음", "C~D 탔음"인데 B와 C가 우연히 인접역이라고
 // B~C 구간까지 탄 것으로 잘못 잡히는 일이 없다), 여러 물리 노선에 걸친 복합 서비스도 각 물리 노선
-// 자체의 역 순서(순환 여부 포함) 기준으로 올바르게 해석된다.
+// 자체의 역 순서(순환·단방향 여부 포함) 기준으로 올바르게 해석된다.
 export function deriveRiddenEdges(line, trips) {
   const edges = new Set();
   const physicalIds = getUnderlyingPhysicalIds(line);
   physicalIds.forEach((pid) => {
     // 해외 노선은 ALL_LINES에 없으므로, 자기 자신이 곧 물리 노선이면 넘겨받은 line을 그대로 쓴다
-    const stations = getPhysicalStations(pid === line.id ? line : ALL_LINES.find((l) => l.id === pid));
+    const targetLine = pid === line.id ? line : ALL_LINES.find((l) => l.id === pid);
+    const stations = getPhysicalStations(targetLine);
+    const oneWay = Boolean(targetLine?.oneWay);
     const list = trips[pid] || [];
     list.forEach((t) => {
-      getTripEdgeIndices(stations, t.from, t.to).forEach((i) => {
-        edges.add(edgeKey(stations[i], stations[i + 1]));
+      getTripEdgeIndices(stations, t.from, t.to, oneWay).forEach((i) => {
+        edges.add(edgeKey(stations[i], stations[i + 1], oneWay));
       });
     });
   });
   return edges;
 }
 
-export function isEdgeRidden(riddenEdges, stationA, stationB) {
-  return riddenEdges.has(edgeKey(stationA, stationB));
+export function isEdgeRidden(riddenEdges, stationA, stationB, oneWay = false) {
+  return riddenEdges.has(edgeKey(stationA, stationB, oneWay));
 }
 
-// 트립 하나가 지나는 역 수(표시용, "N개 역 구간"). 순환선은 getTripEdgeIndices와 동일한 기준으로
-// 더 짧은 쪽 경로를 기준으로 센다.
-export function getTripStationCount(stations, from, to) {
+// 트립 하나가 지나는 역 수(표시용, "N개 역 구간"). 순환선은 getTripEdgeIndices와 동일한 기준으로 센다.
+export function getTripStationCount(stations, from, to, oneWay = false) {
   if (stations.indexOf(from) === -1 || stations.indexOf(to) === -1) return 0;
-  const edges = getTripEdgeIndices(stations, from, to);
+  const edges = getTripEdgeIndices(stations, from, to, oneWay);
   return edges.length + 1;
 }
 
 export function computeLineStats(line, visitedSet, trips) {
   const stations = getPhysicalStations(line);
-  const totalStations = stations.length;
-  const visitedStations = stations.filter((s) => visitedSet.has(s)).length;
-  const totalSegments = Math.max(0, totalStations - 1);
+  const uniqueStations = isCircularStations(stations) ? stations.slice(0, -1) : stations;
+  const totalStations = uniqueStations.length;
+  const visitedStations = uniqueStations.filter((s) => visitedSet.has(s)).length;
+  const totalSegments = Math.max(0, stations.length - 1);
+  const oneWay = Boolean(line?.oneWay);
   const riddenEdges = deriveRiddenEdges(line, trips);
   let riddenSegments = 0;
   for (let i = 0; i < stations.length - 1; i++) {
-    if (isEdgeRidden(riddenEdges, stations[i], stations[i + 1])) {
+    if (isEdgeRidden(riddenEdges, stations[i], stations[i + 1], oneWay)) {
       riddenSegments++;
     }
   }
@@ -239,7 +263,7 @@ export function computePhysicalLineStats(trips) {
   const physicalLines = getPhysicalLineList();
   return physicalLines.map((l) => {
     const totalSegments = Math.max(0, (l.stations || []).length - 1);
-    const covered = derivedPhysicalSegments(l.stations || [], trips[l.id] || []);
+    const covered = derivedPhysicalSegments(l.stations || [], trips[l.id] || [], Boolean(l.oneWay));
     const riddenSegments = covered.size;
     const pct = totalSegments ? Math.round((riddenSegments / totalSegments) * 100) : 0;
     return {
@@ -253,11 +277,11 @@ export function computePhysicalLineStats(trips) {
 
 // 서울 2호선(seoul2-full)처럼 순환선이라 배열 처음·끝에 같은 역 이름(시청)이 두 번 나오는 노선도
 // getTripEdgeIndices가 정방향/반대편(배열 경계를 넘는 쪽) 중 더 짧은 구간을 골라주므로 정확히 처리된다.
-export function derivedPhysicalSegments(stations, tripList) {
+export function derivedPhysicalSegments(stations, tripList, oneWay = false) {
   const covered = new Set();
   if (!tripList || !Array.isArray(tripList)) return covered;
   tripList.forEach((t) => {
-    getTripEdgeIndices(stations, t.from, t.to).forEach((i) => {
+    getTripEdgeIndices(stations, t.from, t.to, oneWay).forEach((i) => {
       covered.add(`${i}-${i + 1}`);
     });
   });

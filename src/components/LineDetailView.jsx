@@ -101,7 +101,7 @@ export default function LineDetailView({
         <h2 className="headline text-[28px] mb-4 px-1">
           기록된 구간 <span className="text-sub font-normal">{lineTrips.length}</span>
         </h2>
-        <TripList physicalStations={stations} lineTrips={lineTrips} onDelete={onDeleteTrip} />
+        <TripList physicalStations={stations} lineTrips={lineTrips} onDelete={onDeleteTrip} oneWay={Boolean(line.oneWay)} />
       </section>
 
       <footer className="max-w-[720px] border-t border-hair pt-5 text-[12px] text-sub leading-relaxed space-y-3">
