@@ -332,16 +332,19 @@ export default function RideMap({ trips, onSelectLine }) {
           <span className="inline-block w-4 h-1 rounded-full bg-[#0052A4]" /> 1호선·도시철도 (각 노선색)
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-block w-4 h-1 rounded-full bg-[#00B2E3]" /> KTX
+          <span className="inline-block w-4 h-1 rounded-full bg-[#204080]" /> KTX
         </span>
         <span className="flex items-center gap-1.5">
           <span className="inline-block w-4 h-1 rounded-full bg-[#5A2149]" /> 수서발 SRT
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-block w-4 h-1 rounded-full bg-[#C30E2F]" /> ITX·새마을호
+          <span className="inline-block w-4 h-1 rounded-full bg-[#C30E2F]" /> ITX
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-block w-4 h-1 rounded-full bg-[#F55839]" /> 무궁화호
+          <span className="inline-block w-4 h-1 rounded-full bg-[#5288F5]" /> 새마을호
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block w-4 h-1 rounded-full bg-[#E06040]" /> 무궁화호
         </span>
         <span className="flex items-center gap-1.5">
           <span className="inline-block w-4 h-1 rounded-full" style={{ backgroundColor: UNRIDDEN_COLOR }} /> 안 탄 구간

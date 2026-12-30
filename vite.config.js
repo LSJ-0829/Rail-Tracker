@@ -4,6 +4,9 @@ import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
   base: "./",
+  build: {
+    assetsInlineLimit: 32768,
+  },
   plugins: [
     react(),
     VitePWA({

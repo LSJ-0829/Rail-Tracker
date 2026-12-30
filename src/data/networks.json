@@ -10,7 +10,7 @@
   {
     "id": "busan",
     "name": "동남권",
-    "subtitle": "부산 1~4호선 · 동해선 · 양산선",
+    "subtitle": "부산 1~4호선 · 동해선 · 양산밸리라인",
     "logo": "logos/busan_metro.png",
     "accent": "#F06A00",
     "tier": "metro"
@@ -44,14 +44,14 @@
     "name": "KTX",
     "subtitle": "KTX · KTX-이음 · 수서발 SRT",
     "logo": "logos/ktx.svg",
-    "accent": "#00B2E3",
+    "accent": "#204080",
     "tier": "rail"
   },
   {
     "id": "itx",
     "name": "ITX",
     "subtitle": "ITX-새마을 · ITX-마음 · ITX-청춘",
-    "logo": "logos/itx_mark.png",
+    "logo": "logos/itx.svg",
     "accent": "#C30E2F",
     "tier": "rail"
   },
@@ -59,16 +59,16 @@
     "id": "saemaeul",
     "name": "새마을호",
     "subtitle": "장항선 · 목포보성선 새마을호",
-    "logo": "logos/saemaeul.svg",
-    "accent": "#C30E2F",
+    "logo": "logos/saemaeul.png",
+    "accent": "#5288F5",
     "tier": "rail"
   },
   {
     "id": "mugunghwa",
     "name": "무궁화호",
     "subtitle": "전국 간선 · 지선 무궁화호 · 누리로",
-    "logo": "logos/mugunghwa.svg",
-    "accent": "#F55839",
+    "logo": "logos/mugunghwa.png",
+    "accent": "#E06040",
     "tier": "rail"
   },
   {

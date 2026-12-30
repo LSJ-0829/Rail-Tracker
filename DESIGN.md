@@ -30,11 +30,12 @@ colors:
 
 rail-palette:
   seoul-line-1: "#0052A4"      # 서울교통공사·수도권 1호선 공식 남색
-  ktx: "#00B2E3"               # 코레일 공식 CI Korail Light Blue (Pantone 306C) — 1호선 남색과 명확히 구분
+  ktx: "#204080"               # 한국어 위키백과 틀:한국 철도 노선색(KR|K) KTX 공식 색상 (코레일 CI KTX 차량 추출색)
   srt: "#5A2149"               # SR 공식 BI 전용색상 (R90 G33 B73)
-  itx-saemaeul-maeum: "#C30E2F" # ITX-새마을·ITX-마음·새마을호 공식 빨간색
-  itx-cheongchun: "#37B366"    # ITX-청춘 공식 초록색
-  mugunghwa: "#F55839"         # 무궁화호 공식 다홍색
+  itx-saemaeul-maeum: "#C30E2F" # ITX-새마을·ITX-마음 공식 빨간색 (코레일 공식 로고 #C30E2E / 틀:한국 철도 노선색 #C30E2F)
+  itx-cheongchun: "#1CAE4C"    # ITX-청춘 공식 초록색 (코레일 공식 로고 #1BAE4C / 틀:한국 철도 노선색 #1CAE4C)
+  saemaeul: "#5288F5"          # 새마을호 공식 청색 (코레일 공식 로고 #5F81C1 / 틀:한국 철도 노선색 #5288F5)
+  mugunghwa: "#E06040"         # 무궁화호 공식 다홍색 (코레일 공식 로고 #E0603F / 틀:한국 철도 노선색 #E06040)
 
 typography:
   hero-display:
