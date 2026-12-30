@@ -11,6 +11,7 @@ import {
   getSegmentColors,
   representativeColor,
 } from "../utils/railData";
+import { Chevron } from "./Lobby";
 
 const UNRIDDEN_COLOR = "#636366";
 // 공식 색도 없고 그 구간을 다니는 운행계통도 없는 국철 구간(경부선 대전~부산 등)은 앱 기본색이 거의
@@ -298,12 +299,12 @@ export default function RideMap({ trips, onSelectLine }) {
   };
 
   return (
-    <main className="max-w-[980px] mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-16">
+    <main className="max-w-[980px] mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-16">
       <h1 className="headline text-[34px] sm:text-[48px] leading-tight mb-2">지도</h1>
-      <p className="text-[17px] text-ink/80 leading-snug mb-6">
+      <p className="text-[17px] text-sub leading-snug mb-6">
         {summary.lines > 0 ? (
           <>
-            {summary.lines}개 노선, 선로 길이로 약 <span className="font-semibold tabular-nums">{summary.km.toLocaleString()}km</span>를 탔어요.
+            {summary.lines}개 노선, 선로 길이로 약 <span className="font-semibold text-ink tabular-nums">{summary.km.toLocaleString()}km</span>를 탔어요.
           </>
         ) : (
           "아직 기록된 구간이 없어요. 노선에서 구간을 기록하면 여기에 색으로 표시돼요."
@@ -313,12 +314,19 @@ export default function RideMap({ trips, onSelectLine }) {
       <div className="flex items-center gap-2 flex-wrap mb-3">
         <button
           onClick={() => setShowAll((v) => !v)}
-          className={`rounded-full px-4 py-1.5 text-[13px] transition ${showAll ? "bg-ink text-white" : "bg-white text-ink"}`}
+          className={`rounded-full px-4 py-1.5 text-[13px] font-medium border transition active:scale-[0.97] ${
+            showAll
+              ? "bg-ink text-white border-ink"
+              : "bg-white text-ink border-black/[0.08] hover:border-black/[0.16] hover:bg-[#fafafc]"
+          }`}
           aria-pressed={showAll}
         >
           안 탄 노선도 보기
         </button>
-        <button onClick={fitRidden} className="rounded-full px-4 py-1.5 text-[13px] bg-white text-ink transition hover:bg-[#e8e8ed]">
+        <button
+          onClick={fitRidden}
+          className="rounded-full px-4 py-1.5 text-[13px] font-medium bg-white text-ink border border-black/[0.08] transition hover:border-black/[0.16] hover:bg-[#fafafc] active:scale-[0.97]"
+        >
           탄 구간에 맞추기
         </button>
       </div>
@@ -355,7 +363,7 @@ export default function RideMap({ trips, onSelectLine }) {
       </div>
 
       {summary.ridden.length > 0 && (
-        <section className="max-w-[720px]">
+        <section>
           <h2 className="headline text-[28px] mb-4 px-1">탄 노선</h2>
           <div className="grouped">
             {summary.ridden.map((info) => (
@@ -369,13 +377,14 @@ export default function RideMap({ trips, onSelectLine }) {
                 <span className="text-[13px] text-sub tabular-nums shrink-0">
                   약 {Math.round(info.riddenKm).toLocaleString()}km · {info.riddenSegments}/{info.totalSegments}
                 </span>
+                <Chevron className="text-[#c7c7cc] ml-0.5" />
               </button>
             ))}
           </div>
         </section>
       )}
 
-      <footer className="max-w-[720px] text-[12px] text-sub leading-relaxed mt-10">
+      <footer className="text-[12px] text-sub leading-relaxed mt-10 px-1">
         역 위치·선로 모양·바탕 지도는 OpenStreetMap(ODbL) 데이터예요. 바탕 지도는 인터넷에 연결돼 있을 때만 보여요.
       </footer>
     </main>

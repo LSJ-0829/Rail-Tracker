@@ -74,7 +74,7 @@ export default function LineDiagram({ line, visited, riddenEdges, onToggleStatio
   const segmentColor = (i) => segColors[i] || "#111827";
 
   return (
-    <div className="overflow-x-auto rounded-[22px] bg-white [scrollbar-width:thin]">
+    <div className="card overflow-x-auto [scrollbar-width:thin]">
       <svg width={width} height={height} style={{ minWidth: width }}>
         {/* 1. 노선 선로 및 단방향 화살표 */}
         {stations.map((st, i) => {

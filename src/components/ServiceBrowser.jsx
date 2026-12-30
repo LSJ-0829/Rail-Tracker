@@ -78,7 +78,7 @@ export default function ServiceBrowser({
   const secondaryNetworks = networks.filter((n) => n.secondary);
 
   return (
-    <main className="max-w-[920px] mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-16">
+    <main className="max-w-[980px] mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-16">
       <h1 className="headline text-[34px] sm:text-[48px] leading-tight mb-2">운행계통</h1>
       <p className="text-[17px] text-sub leading-snug mb-7">
         5개 권역 광역전철과 KTX·ITX·새마을·무궁화호를 선택해 기록해요. 노선 간 연결선도 자동으로 반영돼요.
@@ -124,7 +124,7 @@ export default function ServiceBrowser({
               <section key={g.id}>
                 <div className="flex items-center gap-2.5 mb-3 px-1">
                   {NETWORK_LOGOS[g.id] && (
-                    <img src={NETWORK_LOGOS[g.id]} alt="" className="h-5 w-auto max-w-[52px] object-contain" />
+                    <img src={NETWORK_LOGOS[g.id]} alt="" className="max-h-5 max-w-[96px] w-auto object-contain" />
                   )}
                   <h2 className="text-[20px] font-semibold tracking-tight text-ink">{g.name}</h2>
                   <span className="text-[13px] text-sub tabular-nums">{g.lines.length}</span>
@@ -231,7 +231,7 @@ export default function ServiceBrowser({
 
           {/* 기존 관광열차는 보조 영역에 유지해 기존 데이터·접근성 보존 */}
           {secondaryNetworks.length > 0 && (
-            <section className="mt-10 max-w-[920px]">
+            <section className="mt-10">
               <h2 className="text-[14px] font-semibold text-sub tracking-tight mb-2.5 px-1">기타 운행계통</h2>
               <div className="grouped">
                 {secondaryNetworks.map((net) => {
