@@ -5,8 +5,8 @@ import daejeonLogo from "../assets/logos/daejeon_metro.png";
 import gwangjuLogo from "../assets/logos/gwangju_metro.png";
 import ktxLogo from "../assets/logos/ktx.svg";
 import itxLogo from "../assets/logos/itx.svg";
-import saemaeulLogo from "../assets/logos/saemaeul.png";
-import mugunghwaLogo from "../assets/logos/mugunghwa.png";
+import saemaeulLogo from "../assets/logos/saemaeul.svg";
+import mugunghwaLogo from "../assets/logos/mugunghwa.svg";
 
 export const NETWORK_LOGOS = {
   capital: capitalLogo,
