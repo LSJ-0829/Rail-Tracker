@@ -71,8 +71,66 @@ way_names = [(t.get("name:ko") or t.get("name") or "") for t in way_tags]
 way_lines = [(t.get("line") or "") for t in way_tags]
 way_rwy = [(t.get("railway") or "") for t in way_tags]
 way_svc = [(t.get("service") or "") for t in way_tags]
+way_tun = [t.get("tunnel") == "yes" for t in way_tags]
 way_hs = [t.get("highspeed") == "yes" for t in way_tags]
 way_line_nums = [set(re.findall(r"(\d+호선)", f"{way_names[i]} {way_lines[i]}")) for i in range(len(way_tags))]
+
+# OSM에서 종착 단선 승강장이 service=siding으로 태그된 역(예: 경의선 서울역 단선 승강장 P313)
+TERMINAL_SIDING_OK = {
+    ("gyeongui-full", "서울역"),
+}
+
+# 노선별 추가 선호 선로명(본선/직결선/별칭)
+LINE_EXTRA_TOKENS = {
+    "gyeongbu-full": ["경부선", "경부본선", "경부제2선"],
+    "honam-full": ["호남선", "대전선"],
+    "yeongdong-full": ["영동선", "영동본선"],
+    "taebaek-full": ["태백선", "태백삼각선"],
+    "wangsong-railbike-full": ["의왕레일바이크"],
+    "gokseong-traintown-full": ["섬진강", "기차마을"],
+    "haeundae-blueline-full": ["블루라인", "해변열차", "스카이캡슐"],
+    "haeundae-skycapsule-full": ["블루라인", "해변열차", "스카이캡슐"],
+    "yangsan": ["양산", "양산선", "양산도시철도"],
+    "gtxa-tunnel-full": ["수도권광역급행철도에이선", "GTX"],
+}
+
+# 공용 선로·연결선을 합법적으로 통과하는 노선별 허용 선로명(타 노선 페널티 면제)
+LINE_ALLOW_WAYS = {
+    "gyeongbu-full": ["서울지하철 1호선"],
+    "seohae-full": ["경의선"],
+    "gwangmyeong-link-full": ["경부선", "경부고속선", "시흥연결선", "광명주박기지선"],
+    "byeongjeom-base-full": ["경부선"],
+    "cheonan-jikgyeol-full": ["경부선", "장항선"],
+    "pyeongtaek-seon-full": ["경부선"],
+    "jungbunaeryuk-full": ["경강선"],
+    "gyeonggang-gangneung-full": ["경강선", "강릉선", "중앙선", "영동선"],
+    "chungbuk-full": ["중앙선", "경부선"],
+    "jeongseon-full": ["태백선"],
+    "gwangju-seon-full": ["경전선", "호남선"],
+    "gaya-seon-full": ["부전선", "경부선"],
+    "daegu-seon-full": ["경부선", "중앙선"],
+    "jungang-full": ["경원선", "동해선", "대구선", "경주삼각선"],
+    "bundang-full": ["수인분당선", "경원선"],
+    "gyeongchun-full": ["중앙선", "망우선"],
+    "manguseon-full": ["중앙선", "경원선"],
+    "seoul4-full": ["과천선", "진접선"],
+    "gwacheon-full": ["4호선", "서울지하철 4호선", "안산선"],
+    "ansan-full": ["4호선", "과천선", "수인선"],
+    "suin-south-full": ["수인분당선", "분당선", "안산선"],
+    "suin-full": ["수인분당선", "안산선"],
+    "ilsan-full": ["3호선", "서울 지하철 3호선", "서울지하철 3호선"],
+    "seoul3-full": ["일산선"],
+    "hanam-full": ["5호선", "서울지하철 5호선"],
+    "seoul5-macheon-full": ["5호선", "서울지하철 5호선"],
+    "seoul2-seongsu-full": ["2호선", "서울지하철 2호선"],
+    "seoul2-sinjeong-full": ["2호선", "서울지하철 2호선"],
+    "jinjeop-full": ["4호선", "서울지하철 4호선"],
+    "samcheok-choochoo-full": ["영동선"],
+    "yongsan-full": ["경의선", "경원선"],
+    "gyeongin-full": ["경부선", "경부제2선"],
+    "janghang-full": ["경부선", "익산삼각선"],
+    "suseo-pyeongtaek-gosok-full": ["수도권광역급행철도에이선", "수서평택고속선"],
+}
 
 node_ways = defaultdict(list)
 for n, edges in adj.items():
@@ -125,18 +183,15 @@ def line_profile(line):
     else:
         rwy_pref = {"rail"}
 
-    if lid == "wangsong-railbike-full":
-        toks.append("의왕레일바이크")
-    elif lid == "gokseong-traintown-full":
-        toks.extend(["섬진강", "기차마을"])
-    elif lid in ("haeundae-blueline-full", "haeundae-skycapsule-full"):
-        toks.extend(["블루라인", "해변열차", "스카이캡슐"])
-    elif lid == "yangsan":
-        toks.extend(["양산", "양산선", "양산도시철도"])
+    for extra in LINE_EXTRA_TOKENS.get(lid, ()):
+        if extra not in toks:
+            toks.append(extra)
+    allow_ways = list(LINE_ALLOW_WAYS.get(lid, ()))
 
     return {
         "lid": lid,
         "tokens": toks,
+        "allow_ways": allow_ways,
         "nums": nums,
         "rwy_pref": rwy_pref,
         "highspeed": lid in HIGH_SPEED,
@@ -147,44 +202,73 @@ def line_profile(line):
 MIN_FACTOR = 0.4
 
 
-def make_way_factors(prof):
+def make_way_factors(prof, cm=None):
     """노선 하나에 대한 way별 비용 배율을 미리 계산한다."""
+    lid = prof["lid"]
     toks = prof["tokens"]
+    allow_ways = prof["allow_ways"]
     nums = prof["nums"]
     rwy_pref = prof["rwy_pref"]
     hs = prof["highspeed"]
     pres_ok = prof["preserved_ok"]
+    # 종착 단선 승강장(service=siding) 예외 허용 좌표 목록
+    siding_ok_pts = []
+    if cm:
+        for (ok_lid, ok_st) in TERMINAL_SIDING_OK:
+            if ok_lid == lid and ok_st in cm:
+                siding_ok_pts.append(cm[ok_st])
+
     factors = [1.0] * len(way_tags)
     for wi in range(len(way_tags)):
         r = way_rwy[wi]
         s = way_svc[wi]
         nm = way_names[wi]
         ln = way_lines[wi]
+        combined = f"{nm} {ln}"
+        matched_tok = bool(combined.strip()) and any(t in combined for t in toks)
+        matched_allow = bool(combined.strip()) and any(t in combined for t in allow_ways)
+
         f = 1.0
         if r in ("disused", "abandoned", "preserved"):
             if not pres_ok:
                 f *= 4.0
-        elif r not in rwy_pref:
+        elif r not in rwy_pref and not matched_allow:
             f *= 2.8
+
         if s in ("yard", "siding", "spur"):
-            f *= 5.0
+            near_ok = False
+            if s == "siding" and siding_ok_pts:
+                w_nodes = rail["ways"][wi]["nodes"]
+                for p_ok in siding_ok_pts:
+                    if any(n in nodes and km(nodes[n], p_ok) <= 0.25 for n in (w_nodes[0], w_nodes[-1])):
+                        near_ok = True
+                        break
+            if not near_ok:
+                f *= 5.0
+            else:
+                f *= 0.45
         elif s:
             f *= 2.5
-        combined = f"{nm} {ln}"
-        matched_tok = bool(combined.strip()) and any(t in combined for t in toks)
+
         if matched_tok:
             f *= 0.45
+        elif matched_allow:
+            f *= 0.8
         elif nums and way_line_nums[wi] and not (nums & way_line_nums[wi]):
             f *= 3.8
+        elif nm and not pres_ok:
+            # 다른 노선 이름이 명시된 선로(예: 경부선 라우팅 중 경원선·용산선·경의선)는 강하게 기피한다
+            f *= 2.4
+
         if hs:
             f *= 0.45 if way_hs[wi] else 1.8
-        elif way_hs[wi] and not matched_tok:
+        elif way_hs[wi] and not matched_tok and not matched_allow:
             f *= 2.2
         factors[wi] = max(f, MIN_FACTOR)
     return factors
 
 
-def select_station_candidates(pt, prof, factors, max_k=12, pinned_node=None):
+def select_station_candidates(pt, prof, factors, max_k=12, pinned_node=None, allow_siding=False):
     """역 좌표 주변에서 본선·노선 일치도가 높은 다양한 선로 노드를 최대 max_k개 고른다."""
     for radius in (0.45, 1.0, 1.8):
         raw = near(pt, radius)
@@ -203,14 +287,15 @@ def select_station_candidates(pt, prof, factors, max_k=12, pinned_node=None):
     scored = []
     for wi, (d, n) in best_per_way.items():
         f = factors[wi]
-        is_main = way_svc[wi] == ""
+        is_main = way_svc[wi] == "" or (allow_siding and way_svc[wi] == "siding" and d <= 0.15)
         r_ok = way_rwy[wi] in prof["rwy_pref"]
         key = (
             0 if (is_main and r_ok) else (1 if is_main else (2 if r_ok else 3)),
             round(f, 2),
             d,
         )
-        group_sig = (way_rwy[wi], way_names[wi], way_svc[wi])
+        # 지상선과 지하터널(예: 가좌 경의선 지상 vs 용산선 지하)이 모두 후보에 들도록 tunnel 여부를 그룹에 포함한다
+        group_sig = (way_rwy[wi], way_names[wi], way_svc[wi], way_tun[wi])
         scored.append((key, d, n, group_sig, wi, f))
 
     scored.sort(key=lambda x: x[0])
@@ -244,14 +329,34 @@ def select_station_candidates(pt, prof, factors, max_k=12, pinned_node=None):
     return chosen
 
 
+def clean_z_folds(pts):
+    """단순화 후 남은 150m 이하의 미세 Z자 분기기 꺾임(>145° 연속 2회)을 직선으로 정리한다."""
+    pts = list(pts)
+    changed = True
+    while changed and len(pts) >= 4:
+        changed = False
+        for k in range(1, len(pts) - 2):
+            a1 = turn_angle_deg(pts[k - 1], pts[k], pts[k + 1])
+            a2 = turn_angle_deg(pts[k], pts[k + 1], pts[k + 2])
+            if a1 > 145 and a2 > 145 and km(pts[k], pts[k + 1]) < 0.15:
+                del pts[k : k + 2]
+                changed = True
+                break
+    return pts
+
+
 def shortest_paths_one_to_many(src, dst_set, dst_center, factors, limit_km):
-    """단일 출발 노드 src에서 dst_set의 모든 목표 노드까지의 선로 최단 경로를 구한다(A* 휴리스틱 적용)."""
+    """단일 출발 노드 src에서 dst_set의 모든 목표 노드까지의 선로 최단 경로를 구한다(A* 휴리스틱 적용).
+    철도 본선 분기기에서 120° 이상 급반전(스위치백 U턴)하는 비정상 경로에는 큰 페널티(+4.0)를 주되,
+    역 구내 짧은 crossover(service=crossover)는 통과를 허용한다.
+    """
     dist = {src: 0.0}
     prev = {src: None}
+    prev_svc = {src: ""}
     pq = [(km(nodes[src], dst_center) * MIN_FACTOR, 0.0, src)]
     found = {}
     remaining = set(dst_set)
-    max_g = limit_km * 2.5
+    max_g = limit_km * 2.5 + 8.0
 
     while pq and remaining:
         _, g, n = heapq.heappop(pq)
@@ -264,11 +369,24 @@ def shortest_paths_one_to_many(src, dst_set, dst_center, factors, limit_km):
                 break
         if g > max_g:
             continue
+        p = prev[n]
+        psvc = prev_svc[n]
         for m, d, wi in adj[n]:
-            ng = g + d * factors[wi]
+            if m == p:
+                continue
+            rev_pen = 0.0
+            if (
+                p is not None
+                and way_svc[wi] != "crossover"
+                and psvc != "crossover"
+                and turn_angle_deg(nodes[p], nodes[n], nodes[m]) > 120
+            ):
+                rev_pen = 4.0
+            ng = g + d * factors[wi] + rev_pen
             if ng < dist.get(m, 1e18) and ng <= max_g:
                 dist[m] = ng
                 prev[m] = n
+                prev_svc[m] = way_svc[wi]
                 heapq.heappush(pq, (ng + km(nodes[m], dst_center) * MIN_FACTOR, ng, m))
 
     paths = {}
@@ -281,6 +399,9 @@ def shortest_paths_one_to_many(src, dst_set, dst_center, factors, limit_km):
         path.reverse()
         length = sum(km(nodes[a], nodes[b]) for a, b in zip(path, path[1:]))
         if length <= limit_km:
+            sp = clean_z_folds(simplify([nodes[k] for k in path]))
+            if any(turn_angle_deg(sp[k - 1], sp[k], sp[k + 1]) > 120 for k in range(1, len(sp) - 1)):
+                cost += 6.0
             paths[dst] = (cost, path)
     return paths
 
@@ -322,14 +443,19 @@ def shortest_bridge(src, dst, limit_km=1.8):
     return None
 
 
-def prune_station_backtracks(seg_paths):
-    """연속된 두 구간 경계에서 선로를 따라 되돌아가는 180° 스파이크(겹친 꼬리)를 제거한다."""
+def prune_station_backtracks(seg_paths, sts=None, cm=None):
+    """연속된 두 구간 경계에서 선로를 따라 되돌아가는 180° 스파이크(겹친 꼬리)를 제거한다.
+    단, 역 좌표에서 350m 이상 멀어지지 않도록 상한을 두어 가좌 등 분기역 위치가 멀리 밀리는 일을 막는다.
+    """
     for i in range(len(seg_paths) - 1):
         p1 = seg_paths[i]
         p2 = seg_paths[i + 1]
         if not p1 or not p2:
             continue
+        st_pt = cm.get(sts[i + 1]) if (sts and cm) else None
         while len(p1) >= 2 and len(p2) >= 2 and p1[-1] == p2[0] and p1[-2] == p2[1]:
+            if st_pt is not None and km(nodes[p1[-2]], st_pt) > 0.35 and km(nodes[p1[-2]], st_pt) > km(nodes[p1[-1]], st_pt):
+                break
             p1.pop()
             p2.pop(0)
         for _ in range(3):
@@ -401,8 +527,9 @@ def route_line(line, cm, pinned_by_station=None):
         return [], []
     pinned_by_station = pinned_by_station or {}
     prof = line_profile(line)
-    factors = make_way_factors(prof)
+    factors = make_way_factors(prof, cm)
     is_circular = n_sts > 2 and sts[0] == sts[-1]
+    lid = line["id"]
 
     cands = []
     for s in sts:
@@ -411,7 +538,12 @@ def route_line(line, cm, pinned_by_station=None):
         if not pt and pin is None:
             cands.append([])
         else:
-            cands.append(select_station_candidates(pt or nodes[pin], prof, factors, max_k=12, pinned_node=pin))
+            allow_siding = (lid, s) in TERMINAL_SIDING_OK
+            cands.append(
+                select_station_candidates(
+                    pt or nodes[pin], prof, factors, max_k=12, pinned_node=pin, allow_siding=allow_siding
+                )
+            )
 
     if is_circular:
         cands[-1] = cands[0]
@@ -508,7 +640,7 @@ def route_line(line, cm, pinned_by_station=None):
             if (prev_n, start_n) in edge_paths[-1]:
                 seg_node_paths[-1] = list(edge_paths[-1][(prev_n, start_n)][1])
 
-    prune_station_backtracks(seg_node_paths)
+    prune_station_backtracks(seg_node_paths, sts, cm)
     if is_circular and seg_node_paths[0] and seg_node_paths[-1]:
         p1, p2 = seg_node_paths[-1], seg_node_paths[0]
         while len(p1) >= 2 and len(p2) >= 2 and p1[-1] == p2[0] and p1[-2] == p2[1]:
@@ -577,11 +709,16 @@ for p1, p2, st in service_junctions:
     junc_adj[p1].append((p2, st))
     junc_adj[p2].append((p1, st))
 
-# 핵심 본선(역 수가 많거나 서울교통공사 본선)을 먼저 라우팅해 지선·연결 노선이 본선 선로 노드에 자연스럽게 붙도록 한다
+# 핵심 본선을 먼저 라우팅하되, 1호선 계통은 gw-full -> seoul1-full -> gyeongbu-full 순으로 진행해
+# 서울역 1호선 지하 승강장에서 실제 1호선 지하→지상 터널을 따라 남영·경부선으로 자연스럽게 이어지도록 한다.
 def line_priority(lid):
-    if lid in ("gyeongbu-full", "seoul2-full", "seoul3-full", "seoul4-full", "seoul5-full", "seoul1-full", "gyeongui-full", "bundang-full", "jungang-full"):
+    if lid in ("gw-full", "seoul2-full", "seoul3-full", "seoul4-full", "seoul5-full", "gyeongui-full", "bundang-full", "jungang-full"):
         return (0, -len(reg_map[lid]["stations"]))
-    return (1, -len(reg_map[lid]["stations"]))
+    if lid == "seoul1-full":
+        return (1, -len(reg_map[lid]["stations"]))
+    if lid == "gyeongbu-full":
+        return (2, -len(reg_map[lid]["stations"]))
+    return (3, -len(reg_map[lid]["stations"]))
 
 ordered_ids = []
 visited_lids = set()
@@ -615,17 +752,37 @@ for lid in ordered_ids:
     all_fails.extend(fails)
 
 
+def max_turn_in_segment(seg):
+    best = 0.0
+    for k in range(1, len(seg) - 1):
+        a = turn_angle_deg(nodes[seg[k - 1]], nodes[seg[k]], nodes[seg[k + 1]])
+        if a > best:
+            best = a
+    return best
+
+
+def clean_backtracks(seg):
+    k = 0
+    while len(seg) >= 3 and k < len(seg) - 2:
+        if seg[k] == seg[k + 2]:
+            del seg[k + 1 : k + 3]
+            if k > 0:
+                k -= 1
+        else:
+            k += 1
+    return seg
+
+
 def stitch_smooth(seg, target_n, at_start):
-    """선로 끝점을 target_n에 봉합할 때 지나친 끝점(예각/둔각 Z꺾임)을 살짝 잘라내 부드럽게 연결한다."""
+    """선로 끝점을 target_n에 봉합할 때 지나친 끝점(예각/직각 꺾임)을 살짝 잘라내 부드럽게 연결한다."""
     if not seg:
         return seg
     if (at_start and seg[0] == target_n) or (not at_start and seg[-1] == target_n):
         return seg
     if at_start:
-        # 시작쪽에서 target_n을 앞에 붙였을 때 seg[0]에서 꺾임이 95° 넘고 350m 이내면 seg[0]을 덜어낸다
         while len(seg) >= 3:
             ang = turn_angle_deg(nodes[target_n], nodes[seg[0]], nodes[seg[1]])
-            if ang > 95 and km(nodes[target_n], nodes[seg[0]]) < 0.35:
+            if ang > 65 and km(nodes[target_n], nodes[seg[0]]) < 0.28:
                 seg.pop(0)
             else:
                 break
@@ -634,7 +791,7 @@ def stitch_smooth(seg, target_n, at_start):
     else:
         while len(seg) >= 3:
             ang = turn_angle_deg(nodes[seg[-2]], nodes[seg[-1]], nodes[target_n])
-            if ang > 95 and km(nodes[seg[-1]], nodes[target_n]) < 0.35:
+            if ang > 65 and km(nodes[seg[-1]], nodes[target_n]) < 0.28:
                 seg.pop()
             else:
                 break
@@ -643,10 +800,15 @@ def stitch_smooth(seg, target_n, at_start):
     return seg
 
 
-# 후처리: 복선 상·하행선 분기기 부재나 지하↔지상 연결 구간(서울역·청량리 등)으로 경계역 노드가 어긋난 경우
-# 실제 OSM 선로 브리지(또는 부드러운 직접 봉합)로 끝점을 정확히 일치시켜 0m 끊김을 보장한다.
+# 후처리: 복선 상·하행선 분기기 부재나 지하↔지상 연결 구간(청량리 등)으로 경계역 노드가 어긋난 경우
+# 실제 OSM 선로 브리지(U턴·과도한 우회 없는 경우만 채택) 또는 부드러운 직접 봉합으로 0m 끊김을 보장한다.
+order_idx = {lid: i for i, lid in enumerate(ordered_ids)}
+sorted_junctions = sorted(
+    service_junctions,
+    key=lambda x: (min(order_idx[x[0]], order_idx[x[1]]), max(order_idx[x[0]], order_idx[x[1]])),
+)
 bridged_count = 0
-for p1, p2, st in service_junctions:
+for p1, p2, st in sorted_junctions:
     sts1, segs1 = reg_map[p1]["stations"], raw_paths[p1]
     sts2, segs2 = reg_map[p2]["stations"], raw_paths[p2]
     n1 = get_station_node(sts1, segs1, st)
@@ -657,38 +819,33 @@ for p1, p2, st in service_junctions:
     i2 = sts2.index(st)
     end1 = (i1 == 0 or i1 == len(sts1) - 1)
     end2 = (i2 == 0 or i2 == len(sts2) - 1)
-    # 가능하면 끝점 쪽 노선을 다른 쪽 노선(특히 통과역인 쪽)의 실제 노드에 맞춘다
     if end2 and not end1:
         mover, anchor, m_sts, m_segs, m_idx, target_n, src_n = p2, p1, sts2, segs2, i2, n1, n2
     elif end1 and not end2:
         mover, anchor, m_sts, m_segs, m_idx, target_n, src_n = p1, p2, sts1, segs1, i1, n2, n1
-    else:
+    elif order_idx[p1] <= order_idx[p2]:
         mover, anchor, m_sts, m_segs, m_idx, target_n, src_n = p2, p1, sts2, segs2, i2, n1, n2
+    else:
+        mover, anchor, m_sts, m_segs, m_idx, target_n, src_n = p1, p2, sts1, segs1, i1, n2, n1
 
-    bridge = shortest_bridge(src_n, target_n, limit_km=1.5)
+    direct_km = km(nodes[src_n], nodes[target_n])
+    bridge = shortest_bridge(src_n, target_n, limit_km=min(1.5, max(direct_km * 2.2, direct_km + 0.12)))
+    used_bridge = False
     if bridge and len(bridge) >= 2 and (m_idx == 0 or m_idx == len(m_sts) - 1):
         if m_idx == 0 and m_segs[0]:
-            m_segs[0] = list(reversed(bridge))[:-1] + m_segs[0]
-            seg = m_segs[0]
-            k = 0
-            while len(seg) >= 3 and k < len(seg) - 2:
-                if seg[k] == seg[k + 2]:
-                    del seg[k + 1 : k + 3]
-                else:
-                    k += 1
-            bridged_count += 1
+            cand = clean_backtracks(list(reversed(bridge))[:-1] + list(m_segs[0]))
+            if max_turn_in_segment(cand[: len(bridge) + 3]) <= 105:
+                m_segs[0] = cand
+                bridged_count += 1
+                used_bridge = True
         elif m_idx == len(m_sts) - 1 and m_segs[-1]:
-            m_segs[-1] = m_segs[-1] + bridge[1:]
-            seg = m_segs[-1]
-            k = 0
-            while len(seg) >= 3 and k < len(seg) - 2:
-                if seg[k] == seg[k + 2]:
-                    del seg[k + 1 : k + 3]
-                else:
-                    k += 1
-            bridged_count += 1
-    elif km(nodes[src_n], nodes[target_n]) <= 0.45:
-        # 지하↔지상 연결 구간(서울역 169m, 청량리 343m)이나 분기기 없는 평행선(회기 103m 등)은 부드럽게 봉합한다
+            cand = clean_backtracks(list(m_segs[-1]) + bridge[1:])
+            if max_turn_in_segment(cand[-(len(bridge) + 3) :]) <= 105:
+                m_segs[-1] = cand
+                bridged_count += 1
+                used_bridge = True
+
+    if not used_bridge and direct_km <= 0.45:
         if m_idx == 0 and m_segs[0]:
             stitch_smooth(m_segs[0], target_n, at_start=True)
             bridged_count += 1
@@ -710,7 +867,7 @@ for l in registry:
     for idx, np_list in enumerate(raw_segs):
         if np_list and len(np_list) >= 2:
             pts = [nodes[n] for n in np_list]
-            sp = simplify(pts)
+            sp = clean_z_folds(simplify(pts))
             total_pts += len(sp)
             segs.append(encode(sp))
             ok += 1
