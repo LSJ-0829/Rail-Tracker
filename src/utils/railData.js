@@ -373,8 +373,9 @@ const MAINLINE_SERVICE_NETWORK_IDS = new Set(['ktx', 'itx', 'saemaeul', 'mugungh
 
 function serviceColorPriority(line) {
   if (!MAINLINE_SERVICE_NETWORK_IDS.has(line.networkId)) return 0; // 도시철도·광역전철 최우선
-  if (line.networkId === 'ktx') return line.id.startsWith('ktx-suseo-') ? 11 : 10; // KTX 파랑 > 수서발 SRT
-  if (line.networkId === 'itx' || line.networkId === 'saemaeul') return 20; // ITX·새마을 빨강
+  if (line.networkId === 'ktx') return line.id.startsWith('ktx-suseo-') ? 11 : 10; // KTX 남청 > 수서발 SRT
+  if (line.networkId === 'itx') return 20; // ITX 빨강 (청춘은 초록)
+  if (line.networkId === 'saemaeul') return 25; // 새마을호 청색
   if (line.networkId === 'mugunghwa') return 30; // 무궁화 다홍
   return 40;
 }

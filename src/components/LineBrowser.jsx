@@ -65,7 +65,7 @@ export default function LineBrowser({ title, subtitle, logo, flatLines, groups, 
           <img
             src={logo}
             alt={`${title} 공식 로고`}
-            className="h-9 sm:h-11 max-w-[140px] w-auto object-contain shrink-0"
+            className="max-h-9 sm:max-h-10 max-w-[172px] h-auto w-auto object-contain shrink-0"
           />
         )}
         <h1 className="headline text-[34px] sm:text-[48px] leading-tight">{title}</h1>

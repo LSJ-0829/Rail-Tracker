@@ -173,17 +173,18 @@ export default function ServiceBrowser({
                   className="cat-card text-left p-5 flex flex-col justify-between min-h-[176px] group"
                 >
                   <div className="flex items-start justify-between gap-2 mb-4">
-                    <div className="h-11 flex items-center min-w-0">
+                    <div className="h-10 flex items-center min-w-0">
                       {logoUrl ? (
                         <img
                           src={logoUrl}
                           alt={`${net.name} 공식 로고`}
-                          className="max-h-10 max-w-[144px] w-auto object-contain object-left"
+                          className="max-h-9 max-w-[164px] w-auto object-contain object-left"
                         />
                       ) : (
                         <span
-                          className="inline-block w-3.5 h-3.5 rounded-full"
+                          className="inline-block w-9 h-1.5 rounded-full"
                           style={{ backgroundColor: net.accent || "#0066cc" }}
+                          aria-hidden
                         />
                       )}
                     </div>

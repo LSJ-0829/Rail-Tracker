@@ -276,7 +276,7 @@
   {
     "id": "s2",
     "name": "2호선",
-    "color": "#009D3E",
+    "color": "#00A84D",
     "networkId": "capital",
     "kind": "urban",
     "stations": [
@@ -331,7 +331,7 @@
   {
     "id": "s2b1",
     "name": "2호선 성수지선",
-    "color": "#009D3E",
+    "color": "#00A84D",
     "networkId": "capital",
     "kind": "urban",
     "stations": [
@@ -346,7 +346,7 @@
   {
     "id": "s2b2",
     "name": "2호선 신정지선",
-    "color": "#009D3E",
+    "color": "#00A84D",
     "networkId": "capital",
     "kind": "urban",
     "stations": [
@@ -748,7 +748,7 @@
   {
     "id": "s8",
     "name": "8호선",
-    "color": "#EA545D",
+    "color": "#E6186C",
     "networkId": "capital",
     "kind": "urban",
     "stations": [
@@ -1258,7 +1258,7 @@
   {
     "id": "gtxa",
     "name": "GTX-A",
-    "color": "#8B5FBF",
+    "color": "#9A6292",
     "networkId": "capital",
     "kind": "urban",
     "stations": [
@@ -1556,7 +1556,7 @@
       "양산",
       "양산중앙"
     ],
-    "note": "2026-09 위키백과 대조로 해운대~벡스코 사이 2002년 개통 당시부터 있던 \"동백\"이 누락됐던 것 발견해 추가. 2026-12-31 양산선 개통으로 종점이 양산에서 \"양산중앙\"으로 연장된 것도 반영"
+    "note": "2026-09 위키백과 대조로 해운대~벡스코 사이 2002년 개통 당시부터 있던 \"동백\"이 누락됐던 것 발견해 추가. 2026-12-31 양산밸리라인 개통으로 종점이 양산에서 \"양산중앙\"으로 연장된 것도 반영"
   },
   {
     "id": "busan3",
@@ -1587,7 +1587,7 @@
   {
     "id": "busan4",
     "name": "부산 도시철도 4호선",
-    "color": "#217DC8",
+    "color": "#217DCB",
     "networkId": "busan",
     "kind": "urban",
     "stations": [
@@ -1676,7 +1676,7 @@
   },
   {
     "id": "yangsan",
-    "name": "양산 도시철도 (양산밸리라인)",
+    "name": "양산밸리라인",
     "color": "#59C3B8",
     "networkId": "busan",
     "kind": "urban",
@@ -1818,7 +1818,7 @@
   {
     "id": "dg",
     "name": "대경선",
-    "color": "#C10230",
+    "color": "#003DA5",
     "networkId": "daegu",
     "kind": "urban",
     "stations": [
@@ -2918,7 +2918,7 @@
   {
     "id": "seoul2-full",
     "name": "서울교통공사 2호선",
-    "color": "#009D3E",
+    "color": "#00A84D",
     "networkId": "physical",
     "kind": "physical",
     "stations": [
@@ -2975,7 +2975,7 @@
   {
     "id": "seoul2-seongsu-full",
     "name": "서울교통공사 2호선 성수지선",
-    "color": "#009D3E",
+    "color": "#00A84D",
     "networkId": "physical",
     "kind": "physical",
     "stations": [
@@ -2992,7 +2992,7 @@
   {
     "id": "seoul2-sinjeong-full",
     "name": "서울교통공사 2호선 신정지선",
-    "color": "#009D3E",
+    "color": "#00A84D",
     "networkId": "physical",
     "kind": "physical",
     "stations": [
@@ -3390,7 +3390,7 @@
   {
     "id": "seoul8-full",
     "name": "서울교통공사 8호선",
-    "color": "#EA545D",
+    "color": "#E6186C",
     "networkId": "physical",
     "kind": "physical",
     "stations": [
@@ -3924,7 +3924,7 @@
   {
     "id": "vtrain",
     "name": "백두대간협곡열차 (V-train)",
-    "color": "#1B5E20",
+    "color": "#3698D2",
     "networkId": "tourist",
     "kind": "urban",
     "stations": [
@@ -3942,7 +3942,7 @@
   {
     "id": "atrain",
     "name": "정선아리랑열차 (A-train)",
-    "color": "#F9A825",
+    "color": "#753778",
     "networkId": "tourist",
     "kind": "urban",
     "stations": [
@@ -3972,7 +3972,7 @@
   {
     "id": "gtrain",
     "name": "서해금빛열차 (G-train)",
-    "color": "#C9A227",
+    "color": "#F9BE00",
     "networkId": "tourist",
     "kind": "urban",
     "stations": [
@@ -4048,7 +4048,7 @@
   {
     "id": "strain-jeolla",
     "name": "남도해양열차 (S-train, 전라선)",
-    "color": "#0077B6",
+    "color": "#074286",
     "networkId": "tourist",
     "kind": "urban",
     "stations": [
@@ -4086,7 +4086,7 @@
   {
     "id": "strain-gyeongjeon",
     "name": "남도해양열차 (S-train, 경전선)",
-    "color": "#0096C7",
+    "color": "#074286",
     "networkId": "tourist",
     "kind": "urban",
     "stations": [
@@ -4168,7 +4168,7 @@
   {
     "id": "donghae-santa-train",
     "name": "동해산타열차",
-    "color": "#D62839",
+    "color": "#139DA7",
     "networkId": "tourist",
     "kind": "urban",
     "stations": [
@@ -4191,7 +4191,7 @@
   {
     "id": "dmz-peace-train-gyeongui",
     "name": "DMZ 평화이음열차 (경의선)",
-    "color": "#4A4E69",
+    "color": "#1D2A56",
     "networkId": "tourist",
     "kind": "urban",
     "stations": [
@@ -4207,7 +4207,7 @@
   {
     "id": "dmz-peace-train-gyeongwon",
     "name": "DMZ 평화이음열차 (경원선)",
-    "color": "#6B6E8C",
+    "color": "#1D2A56",
     "networkId": "tourist",
     "kind": "urban",
     "stations": [
@@ -4477,7 +4477,7 @@
     "name": "KTX 경부선 (행신·서울~부산)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#00B2E3",
+    "color": "#204080",
     "stations": [
       "행신",
       "서울역",
@@ -4563,7 +4563,7 @@
     "name": "KTX 경부선 (수원 경유)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#00B2E3",
+    "color": "#204080",
     "stations": [
       "서울역",
       "영등포",
@@ -4592,7 +4592,7 @@
     "name": "KTX 경부선 (구포 경유)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#00B2E3",
+    "color": "#204080",
     "stations": [
       "행신",
       "서울역",
@@ -4648,7 +4648,7 @@
     "name": "KTX 호남선 (행신·용산~목포)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#00B2E3",
+    "color": "#204080",
     "stations": [
       "행신",
       "서울역",
@@ -4748,7 +4748,7 @@
     "name": "KTX 호남선 (서대전 경유)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#00B2E3",
+    "color": "#204080",
     "stations": [
       "용산",
       "광명",
@@ -4806,7 +4806,7 @@
     "name": "KTX 전라선 (행신·용산~여수엑스포)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#00B2E3",
+    "color": "#204080",
     "stations": [
       "행신",
       "서울역",
@@ -4912,7 +4912,7 @@
     "name": "KTX 경전선 (행신·서울~진주)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#00B2E3",
+    "color": "#204080",
     "stations": [
       "행신",
       "서울역",
@@ -5050,7 +5050,7 @@
     "name": "KTX 동해선 (행신·서울~포항)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#00B2E3",
+    "color": "#204080",
     "stations": [
       "행신",
       "서울역",
@@ -5140,7 +5140,7 @@
     "name": "KTX-이음 강릉선 (서울~강릉)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#00B2E3",
+    "color": "#204080",
     "stations": [
       "서울역",
       "청량리",
@@ -5185,7 +5185,7 @@
     "name": "KTX-이음 강릉선 (서울~동해)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#00B2E3",
+    "color": "#204080",
     "stations": [
       "서울역",
       "청량리",
@@ -5240,7 +5240,7 @@
     "name": "KTX-이음 중앙선 (서울·청량리~부전)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#00B2E3",
+    "color": "#204080",
     "stations": [
       "서울역",
       "청량리",
@@ -5289,7 +5289,7 @@
     "name": "KTX-이음 중부내륙선 (판교~문경)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#00B2E3",
+    "color": "#204080",
     "stations": [
       "판교",
       "부발",
@@ -5318,7 +5318,7 @@
     "name": "KTX-이음 동해선 (부전~강릉)",
     "kind": "urban",
     "networkId": "ktx",
-    "color": "#00B2E3",
+    "color": "#204080",
     "stations": [
       "부전(코레일)",
       "신해운대",
@@ -5854,7 +5854,7 @@
     "name": "ITX-청춘 경춘선 (용산~춘천)",
     "networkId": "itx",
     "kind": "urban",
-    "color": "#37B366",
+    "color": "#1CAE4C",
     "physicalSegments": [
       {
         "upTo": "청량리",
@@ -5906,7 +5906,7 @@
     "name": "새마을호 장항선 (용산~익산)",
     "networkId": "saemaeul",
     "kind": "urban",
-    "color": "#C30E2F",
+    "color": "#5288F5",
     "physicalSegments": [
       {
         "upTo": "천안",
@@ -5944,7 +5944,7 @@
     "name": "새마을호 목포보성선 (신보성~목포)",
     "networkId": "saemaeul",
     "kind": "urban",
-    "color": "#C30E2F",
+    "color": "#5288F5",
     "physicalSegments": [
       {
         "upTo": "임성리",
@@ -5971,7 +5971,7 @@
     "name": "무궁화호 경부선 (서울~부산)",
     "networkId": "mugunghwa",
     "kind": "urban",
-    "color": "#F55839",
+    "color": "#E06040",
     "physicalLineId": "gyeongbu-full",
     "stations": [
       "서울역",
@@ -6022,7 +6022,7 @@
     "name": "무궁화호 호남선 (용산~목포)",
     "networkId": "mugunghwa",
     "kind": "urban",
-    "color": "#F55839",
+    "color": "#E06040",
     "physicalSegments": [
       {
         "upTo": "신탄진",
@@ -6089,7 +6089,7 @@
     "name": "무궁화호 호남·광주선 (용산~광주)",
     "networkId": "mugunghwa",
     "kind": "urban",
-    "color": "#F55839",
+    "color": "#E06040",
     "physicalSegments": [
       {
         "upTo": "신탄진",
@@ -6148,7 +6148,7 @@
     "name": "무궁화호 전라선 (용산~여수엑스포)",
     "networkId": "mugunghwa",
     "kind": "urban",
-    "color": "#F55839",
+    "color": "#E06040",
     "physicalSegments": [
       {
         "upTo": "신탄진",
@@ -6210,7 +6210,7 @@
     "name": "무궁화호 장항선 (용산~익산)",
     "networkId": "mugunghwa",
     "kind": "urban",
-    "color": "#F55839",
+    "color": "#E06040",
     "physicalSegments": [
       {
         "upTo": "천안",
@@ -6251,7 +6251,7 @@
     "name": "무궁화호 충북선 (대전~제천·영주)",
     "networkId": "mugunghwa",
     "kind": "urban",
-    "color": "#F55839",
+    "color": "#E06040",
     "physicalSegments": [
       {
         "upTo": "조치원",
@@ -6291,7 +6291,7 @@
     "name": "무궁화호 경전선 (부전~순천~광주송정)",
     "networkId": "mugunghwa",
     "kind": "urban",
-    "color": "#F55839",
+    "color": "#E06040",
     "physicalSegments": [
       {
         "upTo": "사상",
@@ -6361,7 +6361,7 @@
     "name": "무궁화호 태백·영동선 (청량리~동해)",
     "networkId": "mugunghwa",
     "kind": "urban",
-    "color": "#F55839",
+    "color": "#E06040",
     "physicalSegments": [
       {
         "upTo": "제천",
@@ -6405,7 +6405,7 @@
     "name": "무궁화호·누리로 영동선 (영주~강릉)",
     "networkId": "mugunghwa",
     "kind": "urban",
-    "color": "#F55839",
+    "color": "#E06040",
     "physicalLineId": "yeongdong-full",
     "stations": [
       "영주",
@@ -6432,7 +6432,7 @@
     "name": "무궁화호 경북선 (김천~영주)",
     "networkId": "mugunghwa",
     "kind": "urban",
-    "color": "#F55839",
+    "color": "#E06040",
     "physicalLineId": "gyeongbuk-full",
     "stations": [
       "김천",
@@ -6452,7 +6452,7 @@
     "name": "무궁화호 대구·동해선 (동대구~부전)",
     "networkId": "mugunghwa",
     "kind": "urban",
-    "color": "#F55839",
+    "color": "#E06040",
     "physicalSegments": [
       {
         "upTo": "하양",
@@ -6502,7 +6502,7 @@
     "name": "누리로·무궁화호 동해선 (부전~강릉)",
     "networkId": "mugunghwa",
     "kind": "urban",
-    "color": "#F55839",
+    "color": "#E06040",
     "physicalSegments": [
       {
         "upTo": "동해",
@@ -6550,7 +6550,7 @@
     "name": "무궁화호 목포보성선 (신보성~목포)",
     "networkId": "mugunghwa",
     "kind": "urban",
-    "color": "#F55839",
+    "color": "#E06040",
     "physicalSegments": [
       {
         "upTo": "임성리",
@@ -6577,7 +6577,7 @@
     "name": "무궁화호 교외선 (대곡~의정부)",
     "networkId": "mugunghwa",
     "kind": "urban",
-    "color": "#F55839",
+    "color": "#E06040",
     "physicalLineId": "gyowoe-seon-full",
     "stations": [
       "대곡",
