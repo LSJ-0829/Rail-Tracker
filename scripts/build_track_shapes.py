@@ -24,7 +24,7 @@ coords = json.load(open(coords_path))
 
 nodes = {int(k): tuple(v) for k, v in rail["nodes"].items()}
 
-HIGH_SPEED = {"gyeongbu-gosok-full", "honam-gosok-full", "suseo-pyeongtaek-gosok-full"}
+HIGH_SPEED = {"gyeongbu-gosok-full", "honam-gosok-full", "suseo-pyeongtaek-gosok-full", "pyeongtaek-gosok-link-full"}
 PRESERVED_LINES = {
     "haeundae-blueline-full",
     "haeundae-skycapsule-full",
@@ -92,6 +92,10 @@ LINE_EXTRA_TOKENS = {
     "haeundae-skycapsule-full": ["블루라인", "해변열차", "스카이캡슐"],
     "yangsan": ["양산", "양산선", "양산도시철도"],
     "gtxa-tunnel-full": ["수도권광역급행철도에이선", "GTX"],
+    "pyeongtaek-gosok-link-full": ["수서평택고속선", "경부고속선"],
+    "geoncheon-link-full": ["건천연결선", "경부고속선", "동해선"],
+    "daejeon-north-link-full": ["경부고속선", "호남선", "경부선", "경부본선"],
+    "gangneung-triangle-full": ["강릉삼각선", "경강선", "영동선"],
 }
 
 # 공용 선로·연결선을 합법적으로 통과하는 노선별 허용 선로명(타 노선 페널티 면제)
@@ -99,6 +103,10 @@ LINE_ALLOW_WAYS = {
     "gyeongbu-full": ["서울지하철 1호선"],
     "seohae-full": ["경의선"],
     "gwangmyeong-link-full": ["경부선", "경부고속선", "시흥연결선", "광명주박기지선"],
+    "pyeongtaek-gosok-link-full": ["수서평택고속선", "경부고속선"],
+    "geoncheon-link-full": ["건천연결선", "경부고속선", "동해선"],
+    "daejeon-north-link-full": ["경부고속선", "경부선", "경부본선", "호남선", "대전선"],
+    "gangneung-triangle-full": ["강릉삼각선", "경강선", "강릉선", "영동선"],
     "byeongjeom-base-full": ["경부선"],
     "cheonan-jikgyeol-full": ["경부선", "장항선"],
     "pyeongtaek-seon-full": ["경부선"],
@@ -672,10 +680,12 @@ reg_map = {l["id"]: l for l in registry}
 service_junctions = []
 seen_junc = set()
 for l in lines:
-    if l.get("kind") != "urban" or l.get("networkId") == "tourist":
+    if l.get("kind") != "urban" or l.get("networkId") in ("tourist", "ktx"):
         continue
     psegs = l.get("physicalSegments") or []
     for a, b in zip(psegs, psegs[1:]):
+        if "physicalLineId" not in a or "physicalLineId" not in b:
+            continue
         p1, p2, st = a["physicalLineId"], b["physicalLineId"], a["upTo"]
         if p1 in reg_map and p2 in reg_map:
             key = (tuple(sorted((p1, p2))), st)
@@ -683,7 +693,7 @@ for l in lines:
                 seen_junc.add(key)
                 service_junctions.append((p1, p2, st))
 
-# 지선 분기점(별도 urban 항목이지만 같은 운행계통의 지선인 경우)도 포함
+# 지선 분기점 및 KTX·고속철도 노선 간 연결선 경계역도 포함
 EXTRA_JUNCTIONS = [
     ("seoul2-full", "seoul2-seongsu-full", "성수"),
     ("seoul2-full", "seoul2-sinjeong-full", "신도림"),
@@ -692,9 +702,27 @@ EXTRA_JUNCTIONS = [
     ("gyeongbu-full", "gyeongin-full", "구로"),
     ("gyeongbu-full", "byeongjeom-base-full", "병점"),
     ("gyeongbu-full", "gwangmyeong-link-full", "금천구청"),
+    ("gyeongbu-gosok-full", "gwangmyeong-link-full", "광명"),
     ("gyeongui-full", "yongsan-full", "가좌"),
     ("gyeongchun-full", "manguseon-full", "망우"),
     ("gw-full", "jungang-full", "청량리"),
+    # KTX·SRT 고속철도 연결선 및 직결 경계
+    ("suseo-pyeongtaek-gosok-full", "pyeongtaek-gosok-link-full", "평택지제"),
+    ("gyeongbu-gosok-full", "pyeongtaek-gosok-link-full", "천안아산"),
+    ("gyeongbu-gosok-full", "honam-gosok-full", "오송"),
+    ("gyeongbu-gosok-full", "geoncheon-link-full", "동대구역"),
+    ("donghae-full", "geoncheon-link-full", "포항"),
+    ("gyeongbu-gosok-full", "daejeon-north-link-full", "오송"),
+    ("honam-full", "daejeon-north-link-full", "서대전"),
+    ("jungang-full", "gyeonggang-gangneung-full", "서원주"),
+    ("gyeonggang-gangneung-full", "gangneung-triangle-full", "진부(오대산)"),
+    ("yeongdong-full", "gangneung-triangle-full", "정동진"),
+    ("gyeonggang-pangyo-full", "jungbunaeryuk-full", "부발"),
+    ("honam-gosok-full", "honam-full", "광주송정역"),
+    ("honam-gosok-full", "jeolla-full", "익산"),
+    ("gyeongbu-full", "gyeongjeon-full", "삼랑진"),
+    ("jungang-full", "donghae-full", "경주"),
+    ("donghae-full", "yeongdong-full", "동해"),
 ]
 for p1, p2, st in EXTRA_JUNCTIONS:
     if p1 in reg_map and p2 in reg_map:
@@ -712,11 +740,11 @@ for p1, p2, st in service_junctions:
 # 핵심 본선을 먼저 라우팅하되, 1호선 계통은 gw-full -> seoul1-full -> gyeongbu-full 순으로 진행해
 # 서울역 1호선 지하 승강장에서 실제 1호선 지하→지상 터널을 따라 남영·경부선으로 자연스럽게 이어지도록 한다.
 def line_priority(lid):
-    if lid in ("gw-full", "seoul2-full", "seoul3-full", "seoul4-full", "seoul5-full", "gyeongui-full", "bundang-full", "jungang-full"):
+    if lid in ("gw-full", "seoul2-full", "seoul3-full", "seoul4-full", "seoul5-full", "gyeongui-full", "bundang-full", "jungang-full", "gyeongbu-gosok-full", "suseo-pyeongtaek-gosok-full", "donghae-full", "honam-full", "yeongdong-full"):
         return (0, -len(reg_map[lid]["stations"]))
     if lid == "seoul1-full":
         return (1, -len(reg_map[lid]["stations"]))
-    if lid == "gyeongbu-full":
+    if lid in ("gyeongbu-full", "honam-gosok-full", "gyeonggang-gangneung-full"):
         return (2, -len(reg_map[lid]["stations"]))
     return (3, -len(reg_map[lid]["stations"]))
 
