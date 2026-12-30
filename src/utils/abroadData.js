@@ -22,14 +22,24 @@ export const isSameCountry = (country) => (name) => isNamed(country, name);
 /** 방문 역 키. 회사가 다르면 이름이 같아도 다른 역으로 본다. */
 export const stationKey = (company, station) => `${company.id}|${station}`;
 
+// "올드타운 (Old Town)"처럼 한국어·원문 병기 역명은 전체 문자열뿐 아니라
+// 괄호 앞(한국어)이나 괄호 안(원문)만 적은 기존/수동 기록도 맞춰 준다.
+function isStationNamed(station, query) {
+  const q = norm(query);
+  if (!q) return false;
+  if (norm(station) === q) return true;
+  const m = station.match(/^(.+?)\s*\(([^)]+)\)$/);
+  return Boolean(m && (norm(m[1]) === q || norm(m[2]) === q));
+}
+
 // 기록이 등록된 어느 회사·노선·역인지 찾는다. 없으면 null.
 // 회사를 적지 않은 기록은 노선 이름이 한 회사에만 있을 때만 인정한다("본선"처럼 겹치는 이름이 있어서).
 function resolveRide(country, ride) {
   const companies = norm(ride.company) ? country.companies.filter((c) => isNamed(c, ride.company)) : country.companies;
   const lines = companies.flatMap((c) => c.lines.filter((l) => isNamed(l, ride.line)));
   if (lines.length !== 1) return null;
-  const from = lines[0].stations.find((s) => norm(s) === norm(ride.from));
-  const to = lines[0].stations.find((s) => norm(s) === norm(ride.to));
+  const from = lines[0].stations.find((s) => isStationNamed(s, ride.from));
+  const to = lines[0].stations.find((s) => isStationNamed(s, ride.to));
   const ok = from && to && (from !== to || isCircularStations(lines[0].stations));
   return ok ? { ...ride, from, to, lineId: lines[0].id } : null;
 }
