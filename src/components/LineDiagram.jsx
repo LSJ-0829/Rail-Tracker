@@ -22,23 +22,22 @@ export default function LineDiagram({ line, visited, riddenEdges, onToggleStatio
   const labels = stations.map((s) => splitBilingualLabel(displayStationName(s)));
 
   const hasBilingual = labels.some((parts) => parts.length > 1);
-  const maxTextWidth = Math.max(
-    60,
-    ...labels.map((parts) =>
-      Math.max(
-        estimateTextWidth(parts[0], 12),
-        parts[1] ? estimateTextWidth(parts[1], 10.5) : 0
-      )
+  const labelWidths = labels.map((parts) =>
+    Math.max(
+      estimateTextWidth(parts[0], 12),
+      parts[1] ? estimateTextWidth(parts[1], 10.5) : 0
     )
   );
+  const maxTextWidth = Math.max(48, ...labelWidths);
 
-  const angleDeg = 38;
+  // 모든 역명을 통일된 '/' 방향(-45°)으로 선로 위에 배치한다.
+  const angleDeg = 45;
   const rad = (angleDeg * Math.PI) / 180;
   const sinA = Math.sin(rad);
   const cosA = Math.cos(rad);
 
-  // 각 역의 마커 + 환승 링 바깥 반지름을 미리 계산해, 환승 링이 많은 역(도쿄·신주쿠·애드미럴티 등)에서도
-  // 역명 라벨이 링에 바짝 붙지 않도록 여유 간격을 둔다.
+  // 각 역의 마커 + 환승 링 바깥 반지름을 미리 계산해, 환승 링이 많은 역(서울역·도쿄·신주쿠 등)에서도
+  // 역명 라벨과 이웃 역 마커가 겹치지 않도록 여유 간격을 둔다.
   const stationMeta = stations.map((st, i) => {
     const isVisited = visited.has(st);
     const size = isVisited ? 11 : 8;
@@ -58,15 +57,36 @@ export default function LineDiagram({ line, visited, riddenEdges, onToggleStatio
   });
 
   const maxOuterRadius = Math.max(12, ...stationMeta.map((m) => m.outerRadius));
-  const stepX = hasBilingual ? 96 : 84;
-  const padLeft = Math.max(48, Math.ceil(maxOuterRadius) + 18);
-  const padRight = Math.ceil(maxTextWidth * cosA) + 48;
-  const labelBlockHeight = hasBilingual ? 32 : 18;
-  const verticalReach = Math.ceil(maxTextWidth * sinA) + labelBlockHeight + maxOuterRadius + 16;
-  const halfHeight = Math.max(95, verticalReach);
-  const height = halfHeight * 2;
-  const cy = halfHeight;
-  const width = Math.max(600, padLeft + Math.max(0, stations.length - 1) * stepX + padRight);
+  const baseStep = hasBilingual ? 76 : 64;
+  const padLeft = Math.max(
+    40,
+    Math.ceil((stationMeta[0]?.outerRadius || 12) + 20) + (labels[0]?.length > 1 ? 12 : 0)
+  );
+
+  // 각 역의 X 좌표를 누적 계산: '/' 방향으로 뻗은 역명 라벨의 가로 투영 길이가 다음 역 위치를
+  // 침범하지 않고, 인접 역 환승 링끼리도 여유를 두도록 구간별 역간 거리를 조절한다.
+  const stationXs = [];
+  let cursorX = padLeft;
+  for (let i = 0; i < stations.length; i++) {
+    stationXs.push(cursorX);
+    if (i < stations.length - 1) {
+      const labelReachX = Math.min(160, Math.ceil(labelWidths[i] * cosA) + 18);
+      const ringGap = Math.ceil(stationMeta[i].outerRadius + stationMeta[i + 1].outerRadius + 22);
+      const gap = Math.max(baseStep, labelReachX, ringGap);
+      cursorX += gap;
+    }
+  }
+
+  const lastLabelWidth = labelWidths[stations.length - 1] || 48;
+  const padRight = Math.ceil(lastLabelWidth * cosA) + 36;
+  const baseClearance = Math.max(20, Math.ceil(maxOuterRadius) + 10);
+  const labelBlockHeight = hasBilingual ? 28 : 16;
+  const padTop = Math.ceil(maxTextWidth * sinA) + labelBlockHeight + baseClearance + 18;
+  const padBottom = Math.max(36, Math.ceil(maxOuterRadius) + 22);
+  const cy = padTop;
+  const height = padTop + padBottom;
+  const lastX = stationXs[stations.length - 1] ?? padLeft;
+  const width = Math.max(600, lastX + padRight);
 
   // 구간(두 역 사이) 색: 노선 공식 색, 없으면 그 선로를 실제로 다니는 운행계통 중 두 역에 연달아 서는
   // 운행계통의 색(getSegmentColors 참고), 그것도 없으면 검정.
@@ -79,8 +99,8 @@ export default function LineDiagram({ line, visited, riddenEdges, onToggleStatio
         {/* 1. 노선 선로 및 단방향 화살표 */}
         {stations.map((st, i) => {
           if (i === stations.length - 1) return null;
-          const x1 = padLeft + i * stepX;
-          const x2 = padLeft + (i + 1) * stepX;
+          const x1 = stationXs[i];
+          const x2 = stationXs[i + 1];
           const midX = (x1 + x2) / 2;
           const oneWay = Boolean(line.oneWay);
           const isRidden = isEdgeRidden(riddenEdges, st, stations[i + 1], oneWay);
@@ -108,11 +128,23 @@ export default function LineDiagram({ line, visited, riddenEdges, onToggleStatio
 
         {/* 2. 역 마커 및 환승 링 */}
         {stations.map((st, i) => {
-          const x = padLeft + i * stepX;
-          const { isVisited, size, color, colored, stTransfers, urbanTransfers, hasPassenger, ringTransfers } = stationMeta[i];
+          const x = stationXs[i];
+          const { isVisited, size, color, colored, stTransfers, urbanTransfers, hasPassenger, ringTransfers, outerRadius } = stationMeta[i];
+          const stemGap = baseClearance - outerRadius;
 
           return (
             <g key={`marker-${st}-${i}`} style={{ cursor: "pointer" }} onClick={() => onToggleStation(st)}>
+              {stemGap > 12 && (
+                <line
+                  x1={x}
+                  y1={cy - outerRadius - 3}
+                  x2={x}
+                  y2={cy - baseClearance + 4}
+                  stroke="#e5e5ea"
+                  strokeWidth={1}
+                />
+              )}
+
               {ringTransfers.map((trItem, trIdx) => {
                 const ringRadius = size + 4 + trIdx * 3.5;
                 return (
@@ -152,10 +184,10 @@ export default function LineDiagram({ line, visited, riddenEdges, onToggleStatio
               {hasPassenger && (
                 <rect
                   x={x + size - 2}
-                  y={cy - size - 12}
+                  y={cy + size + 3}
                   width={9}
                   height={9}
-                  transform={`rotate(45 ${x + size + 2.5} ${cy - size - 7.5})`}
+                  transform={`rotate(45 ${x + size + 2.5} ${cy + size + 7.5})`}
                   fill="#9A3412"
                   stroke="#FFFFFF"
                   strokeWidth={1.5}
@@ -171,28 +203,24 @@ export default function LineDiagram({ line, visited, riddenEdges, onToggleStatio
           );
         })}
 
-        {/* 3. 역명 라벨: 선로·마커 위에 흰색 테두리(paintOrder="stroke")로 그려 겹쳐도 선명하게 보이도록 함 */}
+        {/* 3. 역명 라벨: 모든 역명을 선로 위 '/' 방향(-45°)으로 통일 정렬하고 흰 테두리로 가독성 유지 */}
         {stations.map((st, i) => {
-          const x = padLeft + i * stepX;
-          const { isVisited, outerRadius } = stationMeta[i];
-          const labelUp = i % 2 === 0;
+          const x = stationXs[i];
+          const { isVisited } = stationMeta[i];
           const parts = labels[i];
           const isTwoLine = parts.length > 1;
-          const clearance = Math.max(18, outerRadius + 8);
-          // 위쪽 라벨은 오른쪽 위로(-38°), 아래쪽 라벨은 오른쪽 아래로(+38°) 뻗어 선로와 이웃 라벨을 피한다.
-          const anchorY = labelUp ? cy - clearance - (isTwoLine ? 10 : 0) : cy + clearance + 10;
-          const rot = labelUp ? -angleDeg : angleDeg;
+          const anchorY = cy - baseClearance;
 
           return (
             <g
               key={`label-${st}-${i}`}
               style={{ cursor: "pointer" }}
               onClick={() => onToggleStation(st)}
-              transform={`translate(${x}, ${anchorY}) rotate(${rot})`}
+              transform={`translate(${x}, ${anchorY}) rotate(${-angleDeg})`}
             >
               <text
                 x={0}
-                y={0}
+                y={isTwoLine ? -13 : 0}
                 textAnchor="start"
                 fontSize="12"
                 fontWeight={isVisited ? 700 : 500}
