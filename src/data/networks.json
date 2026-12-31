@@ -11,7 +11,7 @@
     "id": "busan",
     "name": "동남권",
     "subtitle": "부산 1~4호선 · 동해선 · 양산밸리라인",
-    "logo": "logos/busan_metro.png",
+    "logo": "logos/busan_metro.svg",
     "accent": "#F06A00",
     "tier": "metro"
   },
@@ -27,7 +27,7 @@
     "id": "daejeon",
     "name": "충청권",
     "subtitle": "대전 도시철도 1호선",
-    "logo": "logos/daejeon_metro.png",
+    "logo": "logos/daejeon_metro.svg",
     "accent": "#007448",
     "tier": "metro"
   },
