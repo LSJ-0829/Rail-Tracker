@@ -8045,6 +8045,34 @@
             ]
           }
         ]
+      },
+      {
+        "id": "angels-flight",
+        "name": "앤젤스 플라이트 철도 (Angels Flight Railway)",
+        "aliases": [
+          "앤젤스 플라이트 철도",
+          "앤젤스 플라이트",
+          "엔젤스 플라이트",
+          "Angels Flight Railway",
+          "Angels Flight"
+        ],
+        "lines": [
+          {
+            "id": "funicular",
+            "name": "앤젤스 플라이트 (Angels Flight)",
+            "aliases": [
+              "앤젤스 플라이트",
+              "엔젤스 플라이트",
+              "Angels Flight",
+              "Angels Flight Railway"
+            ],
+            "note": "Angels Flight · 로스앤젤레스 다운타운 벙커힐을 오르내리는 협궤 강삭철도 (약 91m, 1901년 개통, 1996년 현 위치로 이전)",
+            "stations": [
+              "힐 스트리트 (Hill Street)",
+              "캘리포니아 플라자 (California Plaza)"
+            ]
+          }
+        ]
       }
     ]
   },
